@@ -1,10 +1,12 @@
-export const storeShopInfo = async (shop: any, accessToken: string) => {
+export const storeShopInfo = async (shop: any, session: Record<string, any>) => {
+  console.log("🚀 ~ storeShopInfo ~ shop:", shop);
+  console.log("🚀 ~ storeShopInfo ~ session:", session);
   try {
     // Call localhost POST API
     const response = await fetch(`${process.env.ENDPOINT_URL}/shopify-o-auth/create`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...shop, shopId: shop.id, accessToken }),
+      body: JSON.stringify({ ...shop, shopId: shop.id, accessToken: session.accessToken, session }),
     });
 
     if (!response.ok) {

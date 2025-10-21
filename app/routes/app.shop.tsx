@@ -6,7 +6,8 @@ import { storeShopInfo } from "./api/shop-info";
 import axios from "axios";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
-  const { admin, session } = await authenticate.admin(request);
+  const auth = await authenticate.admin(request);
+  const { admin, session, sessionToken } = auth;
 
   // ✅ GraphQL: get shop details
   const response = await admin.graphql(`#graphql
@@ -27,13 +28,31 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     }
   `);
 
+  const orders = await admin.graphql(`#graphql
+  {
+    orders(first: 5) {
+      edges {
+        node {
+          id
+          name
+          createdAt
+        }
+      }
+    }
+  }
+`);
+
   const responseJson = await response.json();
+  const ordersJson = await orders.json();
 
   //* STORE SHOP INFO TO QUICKDROPX DB.
-  await storeShopInfo(responseJson.data.shop, session?.accessToken || "");
+  await storeShopInfo(responseJson.data.shop, { ...session, sessionToken });
 
   return {
+    scopes: session.scope,
     shop: responseJson.data.shop,
+    orders: ordersJson.data.orders,
+    auth
   };
 };
 
@@ -45,10 +64,10 @@ export const action = async ({ request }: ActionFunctionArgs) => {
 
 
 export default function Shop() {
-  const { shop } = useLoaderData<typeof loader>();
+  const { shop, scopes, orders, auth } = useLoaderData<typeof loader>();
 
   const fetcher = useFetcher<typeof action>();
-  console.log("🚀 ~ Shop ~ fetcher:", fetcher)
+  console.log("🚀 ~ Shop ~ fetcher:", auth)
 
   useEffect(() => {
     fetcher.submit({}, { method: "post" });
