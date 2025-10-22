@@ -1,87 +1,65 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { DataTable, Link } from "@shopify/polaris";
 
 export default function Table() {
-  const rows = [
-    [
-      <div key={1} className="">
-        asad
-        <div>
-          <Link
-            removeUnderline
-            url="https://www.example.com"
-            key="emerald-silk-gown"
-          >
-            Emerald Silk Gown
-          </Link>
-        </div>
-      </div>,
-      "$875.00",
-      124689,
-      140,
-      "$121,500.00",
-      "$14,240.00",
-      "$14,240.00",
-    ],
-    [
-      <Link
-        removeUnderline
-        url="https://www.example.com"
-        key="mauve-cashmere-scarf"
-      >
-        Mauve Cashmere Scarf
-      </Link>,
-      "$230.00",
-      124533,
-      83,
-      "$19,090.00",
-      "$19,290.00",
-      "$12,997.00",
-    ],
-
-    [
-      <Link
-        removeUnderline
-        url="https://www.example.com"
-        key="mauve-cashmere-scarf"
-      >
-        Mauve Cashmere Scarf
-      </Link>,
-      "$230.00",
-      124533,
-      83,
-      "$19,090.00",
-      "$17,880.00",
-      "$11,280.00",
-    ],
-    [
-      <Link
-        removeUnderline
-        url="https://www.example.com"
-        key="navy-merino-wool"
-      >
-        Navy Merino Wool Blazer with khaki chinos and yellow belt
-      </Link>,
-      "$445.00",
-      124518,
-      32,
-      "$14,240.00",
-      "$11,111.00",
-      "$17,211.00",
-    ],
+  const rawData = [
+    {
+      productName: "Emerald Silk Gown",
+      url: "https://www.example.com",
+      price: 875,
+      sku: 124689,
+      quantity: 140,
+      cost: 14240,
+    },
+    {
+      productName: null,
+      url: "",
+      price: null,
+      sku: null,
+      quantity: null,
+      cost: null,
+    },
   ];
+
+  // Transform for Polaris DataTable
+  const rows = rawData.map((item, index) => [
+    <div key={index} className="flex gap-2 justify-start items-center">
+      {/* <Checkbox
+        checked={false}
+        onChange={() => console.log("checkbox toggled")}
+        className="cursor-pointer text-gray-400 hover:text-primary"
+      /> */}
+      <img
+        src={noProductImage}
+        alt={item.productName || "Unknown Product"}
+        className="aspect-square flex-shrink-0 w-12 h-12 border rounded-md border-gray-300 overflow-hidden"
+      />
+      <div className="flex flex-col gap-1">
+        <span className="text-gray-700 text-md">{item.productName || "-"}</span>
+        <span className="text-xs text-gray-500">
+          category:{" "}
+          <span className="text-gray-700 ">{item.productName || "-"}</span>
+        </span>
+      </div>
+    </div>,
+    // Price
+    `$${item.price?.toFixed(2) || "0.00"}`,
+    // SKU
+    item.sku || "-",
+    // Quantity
+    item.quantity ?? 0,
+    // Total
+    `$${item.price && item.quantity ? (item.price * item.quantity).toFixed(2) : "0.00"}`,
+    // Cost
+    `$${item.cost?.toFixed(2) || "0.00"}`,
+    // Profit
+    `$${item.price && item.quantity && item.cost != null ? (item.price * item.quantity - item.cost).toFixed(2) : "0.00"}`,
+  ]);
 
   return (
     <div>
       <DataTable
-        columnContentTypes={[
-          "text",
-          "numeric",
-          "numeric",
-          "numeric",
-          "numeric",
-          "numeric",
-          "numeric",
-        ]}
+        columnContentTypes={[] as any}
         headings={[
           "Product",
           "Price",
