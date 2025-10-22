@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useState } from "react";
-import noProductImage from "../assets/images/no-product.jpg";
+import noProductImage from "../assets/svgs/newTab.svg";
 
 type ProductImageProps = {
   title?: string;
