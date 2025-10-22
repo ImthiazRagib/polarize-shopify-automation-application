@@ -4,6 +4,7 @@ import type { HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { useLoaderData } from "react-router";
 import { authenticate } from "../shopify.server";
 import { storeShopInfo } from "./api/shop-info";
+import CollapsibleList from "app/components/CollapibleList";
 
 // export const loader = async ({ request }: LoaderFunctionArgs) => {
 //   await authenticate.admin(request);
@@ -151,6 +152,7 @@ export default function Index() {
   return (
     <s-page heading="Shopify app template" inlineSize="large">
       <div className="p-5">
+        <CollapsibleList />
         <Table />
       </div>
     </s-page>
