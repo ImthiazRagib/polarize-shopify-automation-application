@@ -1,27 +1,31 @@
-import CollapsibleList from "app/components/CollapibleList";
+// interface arrType {
+//   id: number;
+//   title: string;
+//   destination: string;
+//   supplier: string;
+//   variants: number;
+//   prodcutSrc: string;
 
-interface arrType {
-  title: string;
-  destination: string;
-  supplier: string;
-  variants: number;
-  prodcutSrc: string;
-}
+import CollapseList from "app/components/CollapseList";
+
+// }
 export default function AdditionalPage() {
-  const arr = [
-    {
-      title: "asad",
-      destination: "amazaon",
-      supplier: "Aliexpress",
-      variants: 3,
-      prodcutSrc: "www.google.com",
-    },
-  ];
+  // const arr = [
+  //   {
+  //     id: 1,
+  //     title: "asad",
+  //     destination: "amazaon",
+  //     supplier: "Aliexpress",
+  //     variants: 3,
+  //     prodcutSrc: "www.google.com",
+  //   },
+  // ];
   return (
     <s-page heading="Drafts" inlineSize="large">
-      {arr.map((pro: arrType, i: number) => (
-        <CollapsibleList key={i} product={pro} />
-      ))}
+      {/* {arr.map((pro: arrType, i: number) => ( */}
+      <CollapseList />
+
+      {/* ))} */}
     </s-page>
   );
 }

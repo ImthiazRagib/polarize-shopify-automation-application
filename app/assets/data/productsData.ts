@@ -1,22 +1,34 @@
-import ProductPinnedView from "app/components/ProductPinnedView";
-import Scheuled from "app/components/drafts/Scheuled";
+import ProductTab from "app/components/ProductTab";
+import Scheuled from "app/components/Table";
 
 export const productsTabs = [
   {
     label: "Products",
     value: "products",
     count: 2,
-    component: ProductPinnedView,
+    component: ProductTab,
   },
   {
-    label: "Untracked Products",
-    value: "untracked",
+    label: "Description",
+    value: "description",
     count: 1,
     component: Scheuled,
   },
   {
-    label: "Exported Products",
-    value: "exported",
+    label: "Variants",
+    value: "variants",
+    count: 2,
+    component: Scheuled,
+  },
+  {
+    label: "Images",
+    value: "images",
+    count: 2,
+    component: Scheuled,
+  },
+  {
+    label: "Item Specifications",
+    value: "specifications",
     count: 2,
     component: Scheuled,
   },

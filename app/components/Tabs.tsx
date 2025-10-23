@@ -7,11 +7,12 @@ interface Props {
   }[];
   activeTab: string;
   setActiveTab: (tab: string) => void;
+  containeClass?: string;
 }
 
-const Tabs = ({ tabs, activeTab, setActiveTab }: Props) => {
+const Tabs = ({ tabs, activeTab, setActiveTab, containeClass }: Props) => {
   return (
-    <>
+    <div className={`${containeClass}`}>
       {tabs.map((btn, i) => (
         <button
           id={btn.value}
@@ -22,7 +23,7 @@ const Tabs = ({ tabs, activeTab, setActiveTab }: Props) => {
           {btn.label} {btn.count !== undefined && `(${btn.count})`}
         </button>
       ))}
-    </>
+    </div>
   );
 };
 
