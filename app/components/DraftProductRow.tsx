@@ -1,8 +1,7 @@
 import { useState } from "react";
 import {
-  Checkbox,
+  // Checkbox,
   Text,
-  Badge,
   Button,
   Icon,
   Collapsible,
@@ -11,6 +10,7 @@ import {
   BlockStack,
   Box,
   Card,
+  Link,
 } from "@shopify/polaris";
 import {
   ChevronRightIcon,
@@ -24,6 +24,8 @@ import { DescriptionTab } from "./tabs/DescriptionTab";
 import { VariantsTab } from "./tabs/VariantsTab";
 import { ImagesTab } from "./tabs/ImagesTab";
 import { ItemSpecificationsTab } from "./tabs/ItemSpecificationsTab";
+import GlobalButton from "./ui/GlobalButton";
+import Checkbox from "./Checkbox";
 
 interface DraftProductRowProps {
   product: DraftProduct;
@@ -41,30 +43,40 @@ export function DraftProductRow({
 
   const tabs = [
     {
+      key: 0,
       id: "product",
       content: "Product",
       panelID: "product-panel",
+      component: ProductTab,
     },
     {
+      key: 1,
       id: "description",
       content: "Description",
       panelID: "description-panel",
+      component: DescriptionTab,
     },
     {
+      key: 2,
       id: "variants",
       content: "Variants",
       badge: product.variantCount.toString(),
       panelID: "variants-panel",
+      component: VariantsTab,
     },
     {
+      key: 3,
       id: "images",
       content: "Images",
       panelID: "images-panel",
+      component: ImagesTab,
     },
     {
+      key: 4,
       id: "item-specifications",
       content: "Item Specifications",
       panelID: "item-specifications-panel",
+      component: ItemSpecificationsTab,
     },
   ];
 
@@ -74,29 +86,29 @@ export function DraftProductRow({
 
   return (
     <Box padding="400" borderBlockEndWidth="025" borderColor="border">
-      <InlineStack gap="400" align="start" blockAlign="start">
+      <div className="flex gap-2 w-full justify-start align-middle items-center">
         {/* Checkbox */}
-        <div style={{ paddingTop: "4px" }}>
+        <div>
           <Checkbox
-            label=""
+            // label=""
             checked={selected}
             onChange={() => onSelect(product.id)}
           />
         </div>
 
         {/* Expand/Collapse Icon */}
-        <div
+        <Link
           onClick={handleToggle}
-          style={{ cursor: "pointer", paddingTop: "4px" }}
+          // style={{ cursor: "pointer", paddingTop: "4px" }}
         >
           <Icon
             source={expanded ? ChevronDownIcon : ChevronRightIcon}
             tone="base"
           />
-        </div>
+        </Link>
 
         {/* Product Image */}
-        <div style={{ width: "48px", height: "48px", flexShrink: 0 }}>
+        <div className="w-12 h-12 shrink-0">
           <img
             src={product.image}
             alt={product.title}
@@ -167,9 +179,11 @@ export function DraftProductRow({
             onClick={() => window.open(product.sourceProductUrl, "_blank")}
           />
           <Button icon={MenuHorizontalIcon} variant="plain" />
-          {!expanded && <Button variant="primary">Import</Button>}
+          {!expanded && (
+            <GlobalButton title="Import" onClick={() => console.log("as")} />
+          )}
         </InlineStack>
-      </InlineStack>
+      </div>
 
       {/* Collapsible Content */}
       <Collapsible
@@ -181,12 +195,10 @@ export function DraftProductRow({
           <Card>
             <Tabs tabs={tabs} selected={selectedTab} onSelect={setSelectedTab}>
               <Box padding="400">
-                {selectedTab === 0 && <ProductTab product={product} />}
-                {selectedTab === 1 && <DescriptionTab product={product} />}
-                {selectedTab === 2 && <VariantsTab product={product} />}
-                {selectedTab === 3 && <ImagesTab product={product} />}
-                {selectedTab === 4 && (
-                  <ItemSpecificationsTab product={product} />
+                {tabs.map((tab) =>
+                  tab.key === selectedTab ? (
+                    <tab.component key={tab.key} product={product} />
+                  ) : null,
                 )}
               </Box>
             </Tabs>
@@ -195,8 +207,16 @@ export function DraftProductRow({
           {/* Action Buttons in Expanded State */}
           <div style={{ marginTop: "16px", textAlign: "right" }}>
             <InlineStack gap="200" align="end">
-              <Button>Save</Button>
-              <Button variant="primary">Save & Import</Button>
+              <GlobalButton
+                title="Save"
+                onClick={() => console.log("as")}
+                classNames="bg-white border border-gray-200 !text-black shadow-sm"
+              />
+
+              <GlobalButton
+                title="Save & Import"
+                onClick={() => console.log("as")}
+              />
             </InlineStack>
           </div>
         </div>

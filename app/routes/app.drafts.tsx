@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { useState } from "react";
 import {
   Page,
@@ -39,10 +40,7 @@ export default function DraftsPage() {
   };
 
   return (
-    <Page
-      title="Drafts"
-      fullWidth
-    >
+    <Page title="Drafts" fullWidth>
       <BlockStack gap="400">
         {/* Filter Section */}
         <Card>

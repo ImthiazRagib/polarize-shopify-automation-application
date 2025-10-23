@@ -1,5 +1,6 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import { QuestionCircleIcon } from "@shopify/polaris-icons";
 import { boundary } from "@shopify/shopify-app-react-router/server";
-import Table from "app/components/Table";
 import type { HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { useLoaderData } from "react-router";
 import { authenticate } from "../shopify.server";
@@ -130,6 +131,28 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 //       variantResponseJson!.data!.productVariantsBulkUpdate!.productVariants,
 //   };
 // };
+const summary = [
+  {
+    title: "Profit",
+    value: "$0",
+    toolTipContent: "price $0",
+  },
+  {
+    title: "Orders",
+    value: 0,
+    toolTipContent: "Orders 0",
+  },
+  {
+    title: "Total Revenue",
+    value: "$0",
+    toolTipContent: "Revenue $0",
+  },
+  {
+    title: "New Products",
+    value: 0,
+    toolTipContent: "Products $0",
+  },
+];
 
 export default function Index() {
   const { shop } = useLoaderData<typeof loader>();
@@ -149,9 +172,23 @@ export default function Index() {
   // const generateProduct = () => fetcher.submit({}, { method: "POST" });
 
   return (
-    <s-page heading="Shopify app template" inlineSize="large">
-      <div className="p-5">
-        <Table />
+    <s-page heading="Welcome to QuickDropX" inlineSize="large">
+      <div className="flex flex-col gap-4 p-5">
+        <div className="bg-white rounded-md p-4 flex w-full gap-4 border border-gray-200">
+          {summary.map((content, key: number) => (
+            <div
+              key={key}
+              className={`flex flex-col gap-2 ${key == summary.length - 1 ? "" : "border-r"} border-gray-200 w-full`}
+            >
+              <div className="flex align-middle items-center">
+                <span className="font-medium text-sm">{content.title}</span>
+
+                <QuestionCircleIcon className="w-5 h-5 text-gray-50" />
+              </div>
+              <span className="font-bold text-lg">{content.value}</span>
+            </div>
+          ))}
+        </div>
       </div>
     </s-page>
   );

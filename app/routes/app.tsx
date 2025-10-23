@@ -20,7 +20,9 @@ export default function App() {
     <ShopifyAppProvider apiKey={apiKey} embedded>
       <PolarisProvider i18n={enTranslations}>
         <s-app-nav>
-          <s-link href="/app">Home</s-link>
+          <s-link href="/app">Dashboard</s-link>
+          <s-link href="/app/marketplace">Market Place</s-link>
+          <s-link href="/app/products">Products</s-link>
           <s-link href="/app/drafts">Drafts</s-link>
           <s-link href="/app/shop">Shopify App</s-link>
         </s-app-nav>
