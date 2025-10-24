@@ -1,21 +1,47 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { QuestionCircleIcon, CalendarIcon } from "@shopify/polaris-icons";
+import { Button, InlineStack, Layout, Page, Text } from "@shopify/polaris";
+import { CalendarIcon } from "@shopify/polaris-icons";
 import { boundary } from "@shopify/shopify-app-react-router/server";
+import Analytics from "app/components/Analytics";
+import TopSellingProducts from "app/components/TopSellingProducts";
+import TopSellingTags from "app/components/TopSellingTags";
+import SummaryCard from "app/components/ui/SummaryCard";
 import type { HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { useLoaderData } from "react-router";
 import { authenticate } from "../shopify.server";
 import { storeShopInfo } from "./api/shop-info";
-import {
-  Page,
-  Layout,
-  Card,
-  Text,
-  BlockStack,
-  InlineStack,
-  Icon,
-  Button,
-  Divider,
-} from "@shopify/polaris";
+
+const topSellingTags = [
+  {
+    name: "smartWatch",
+    color: "yellow",
+    sales: "4",
+  },
+  {
+    name: "dogbed",
+    color: "gray",
+    sales: "41",
+  },
+  {
+    name: "catFood",
+    color: "yellow",
+    sales: "14",
+  },
+];
+const topSellingProducts = [
+  {
+    name: "Dog Bed Cat Bed Pet Beds with Thickened PP Cotton Dog Cave",
+    revenue: "4",
+  },
+  {
+    name: "Smart Fitness Tracker Watch for Android/Ios - IP68 Waterproof",
+    revenue: "50",
+  },
+  {
+    name: "Steel Mace Bell for Strength Training - Support Full Body",
+    revenue: "100",
+  },
+];
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const auth = await authenticate.admin(request);
@@ -70,34 +96,50 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 
 const statsData = [
   {
-    title: "Profit",
-    value: "$0",
+    title: "Total Profits",
+    value: "€40",
     hasTooltip: true,
+    icon: "https://platform.quickdropx.com/img/dashboard/3d/profits.png",
   },
   {
-    title: "Orders",
-    value: "0",
+    title: "Total Commissions",
+    value: "€50",
     hasTooltip: true,
+    icon: "	https://platform.quickdropx.com/img/dashboard/3d/commissions.png",
   },
   {
-    title: "Total Revenue",
-    value: "$0",
+    title: "Total Sales",
+    value: "€779.71",
     hasTooltip: true,
+    icon: "	https://platform.quickdropx.com/img/dashboard/3d/sales.png",
   },
   {
-    title: "New Products",
+    title: "Total Orders",
     value: "3",
     hasTooltip: true,
+    icon: "https://platform.quickdropx.com/img/dashboard/3d/orders.png",
+  },
+  {
+    title: "Orders Delivered",
+    value: "3",
+    hasTooltip: true,
+    icon: "https://platform.quickdropx.com/img/dashboard/3d/delivered.png",
+  },
+  {
+    title: "Orders Pending",
+    value: "3",
+    hasTooltip: true,
+    icon: "	https://platform.quickdropx.com/img/dashboard/3d/pending.png",
   },
 ];
 
-const overviewData = [
-  { label: "Average Profit", value: "$0" },
-  { label: "Average Sell Order Cost", value: "$0" },
-  { label: "Average Buy Order Cost", value: "$0" },
-  { label: "Max Profit On Order", value: "$0" },
-  { label: "Total Products Cost", value: "$0" },
-];
+// const overviewData = [
+//   { label: "Average Profit", value: "$0" },
+//   { label: "Average Sell Order Cost", value: "$0" },
+//   { label: "Average Buy Order Cost", value: "$0" },
+//   { label: "Max Profit On Order", value: "$0" },
+//   { label: "Total Products Cost", value: "$0" },
+// ];
 
 export default function Index() {
   const { shop } = useLoaderData<typeof loader>();
@@ -108,7 +150,7 @@ export default function Index() {
       <div className="p-6">
         {/* Header */}
         <div className="mb-6">
-          <h1 className="text-2xl font-semibold mb-2">Welcome to AutoDS!</h1>
+          <h1 className="text-2xl font-semibold mb-2">Welcome to QuickDropX</h1>
           <InlineStack gap="200" align="start">
             <Button icon={CalendarIcon} variant="plain" size="slim">
               Last 7 days
@@ -122,8 +164,8 @@ export default function Index() {
         <Layout>
           {/* Stats Cards Row */}
           <Layout.Section>
-            <div className="grid grid-cols-4 gap-4 mb-6">
-              {statsData.map((stat, index) => (
+            <div className="flex w-full">
+              {/* {statsData.map((stat, index) => (
                 <Card key={index}>
                   <div className="p-4">
                     <InlineStack align="space-between" blockAlign="start">
@@ -141,222 +183,21 @@ export default function Index() {
                     </div>
                   </div>
                 </Card>
-              ))}
+              ))} */}
+              <SummaryCard stats={statsData} />
             </div>
           </Layout.Section>
 
           {/* Sales Overview Chart and Overview Stats */}
           <Layout.Section>
-            <div className="grid grid-cols-3 gap-4 mb-6">
-              {/* Sales Overview - takes 2 columns */}
-              <div className="col-span-2">
-                <Card>
-                  <div className="p-6">
-                    <Text as="h3" variant="headingMd" fontWeight="semibold">
-                      Sales Overview
-                    </Text>
-                    <div className="mt-6 relative" style={{ height: "200px" }}>
-                      {/* Y-axis labels */}
-                      <div className="absolute left-0 top-0 h-full flex flex-col justify-between text-xs text-gray-500">
-                        <span>$10</span>
-                        <span>$5</span>
-                        <span>$0</span>
-                      </div>
-                      {/* Chart area with grid lines */}
-                      <div className="ml-8 h-full border-l border-b border-gray-200 relative">
-                        <div className="absolute inset-0 flex flex-col justify-between">
-                          <div className="border-t border-gray-100"></div>
-                          <div className="border-t border-gray-100"></div>
-                          <div className="border-t border-gray-100"></div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </Card>
-              </div>
-
-              {/* Overview Stats - takes 1 column */}
-              <div>
-                <Card>
-                  <div className="p-6">
-                    <Text as="h3" variant="headingMd" fontWeight="semibold">
-                      Overview
-                    </Text>
-                    <div className="mt-4">
-                      <BlockStack gap="400">
-                        {overviewData.map((item, index) => (
-                          <div key={index}>
-                            <InlineStack
-                              align="space-between"
-                              blockAlign="center"
-                            >
-                              <Text as="p" variant="bodyMd" tone="subdued">
-                                {item.label}
-                              </Text>
-                              <Text
-                                as="p"
-                                variant="bodyMd"
-                                fontWeight="semibold"
-                              >
-                                {item.value}
-                              </Text>
-                            </InlineStack>
-                          </div>
-                        ))}
-                      </BlockStack>
-                    </div>
-                  </div>
-                </Card>
-              </div>
-            </div>
+            <Analytics />
           </Layout.Section>
 
           {/* Bottom Row - Top 5 Products and Tags */}
           <Layout.Section>
-            <div className="grid grid-cols-2 gap-4">
-              {/* Top 5 Selling Products */}
-              <Card>
-                <div className="p-6">
-                  <InlineStack align="space-between" blockAlign="center">
-                    <Text as="h3" variant="headingMd" fontWeight="semibold">
-                      Top 5 Selling Products
-                    </Text>
-                    <Button icon={CalendarIcon} variant="plain" size="slim">
-                      Last 7 days
-                    </Button>
-                  </InlineStack>
-                  <div className="mt-6 flex flex-col items-center justify-center py-12">
-                    <div className="w-24 h-24 rounded-2xl bg-gray-100 flex items-center justify-center mb-4">
-                      <svg
-                        width="48"
-                        height="48"
-                        viewBox="0 0 48 48"
-                        fill="none"
-                        xmlns="http://www.w3.org/2000/svg"
-                      >
-                        <rect
-                          x="12"
-                          y="16"
-                          width="24"
-                          height="20"
-                          rx="2"
-                          fill="#E3E3E3"
-                        />
-                        <rect
-                          x="16"
-                          y="12"
-                          width="16"
-                          height="2"
-                          rx="1"
-                          fill="#E3E3E3"
-                        />
-                        <line
-                          x1="18"
-                          y1="22"
-                          x2="26"
-                          y2="22"
-                          stroke="#F79A20"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                        />
-                        <line
-                          x1="18"
-                          y1="26"
-                          x2="30"
-                          y2="26"
-                          stroke="#F79A20"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                        />
-                        <line
-                          x1="18"
-                          y1="30"
-                          x2="24"
-                          y2="30"
-                          stroke="#F79A20"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                        />
-                      </svg>
-                    </div>
-                    <Text as="p" variant="bodyMd" alignment="center">
-                      We didn't find any products
-                    </Text>
-                  </div>
-                </div>
-              </Card>
-
-              {/* Top 5 Selling Tags */}
-              <Card>
-                <div className="p-6">
-                  <InlineStack align="space-between" blockAlign="center">
-                    <Text as="h3" variant="headingMd" fontWeight="semibold">
-                      Top 5 Selling Tags
-                    </Text>
-                    <Button icon={CalendarIcon} variant="plain" size="slim">
-                      Last 7 days
-                    </Button>
-                  </InlineStack>
-                  <div className="mt-6 flex flex-col items-center justify-center py-12">
-                    <div className="w-24 h-24 rounded-2xl bg-gray-100 flex items-center justify-center mb-4">
-                      <svg
-                        width="48"
-                        height="48"
-                        viewBox="0 0 48 48"
-                        fill="none"
-                        xmlns="http://www.w3.org/2000/svg"
-                      >
-                        <rect
-                          x="12"
-                          y="16"
-                          width="24"
-                          height="20"
-                          rx="2"
-                          fill="#E3E3E3"
-                        />
-                        <rect
-                          x="16"
-                          y="12"
-                          width="16"
-                          height="2"
-                          rx="1"
-                          fill="#E3E3E3"
-                        />
-                        <line
-                          x1="18"
-                          y1="22"
-                          x2="26"
-                          y2="22"
-                          stroke="#F79A20"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                        />
-                        <line
-                          x1="18"
-                          y1="26"
-                          x2="30"
-                          y2="26"
-                          stroke="#F79A20"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                        />
-                        <line
-                          x1="18"
-                          y1="30"
-                          x2="24"
-                          y2="30"
-                          stroke="#F79A20"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                        />
-                      </svg>
-                    </div>
-                    <Text as="p" variant="bodyMd" alignment="center">
-                      We didn't find any tags
-                    </Text>
-                  </div>
-                </div>
-              </Card>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <TopSellingTags topSellingTags={topSellingTags} />
+              <TopSellingProducts topSellingProducts={topSellingProducts} />
             </div>
           </Layout.Section>
         </Layout>
