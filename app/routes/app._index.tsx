@@ -10,6 +10,10 @@ import type { HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { useLoaderData } from "react-router";
 import { authenticate } from "../shopify.server";
 import { storeShopInfo } from "./api/shop-info";
+import { getAccessTokenFromCookie } from "app/utils/storage";
+import TextField from "app/components/ui/TextField";
+import GlobalButton from "app/components/ui/GlobalButton";
+import Logo from "app/assets/svgs/Logo";
 
 const topSellingTags = [
   {
@@ -142,30 +146,33 @@ const statsData = [
 // ];
 
 export default function Index() {
+  const token = getAccessTokenFromCookie();
   const { shop } = useLoaderData<typeof loader>();
-  console.log(shop);
 
   return (
     <Page fullWidth>
-      <div className="p-6">
-        {/* Header */}
-        <div className="mb-6">
-          <h1 className="text-2xl font-semibold mb-2">Welcome to QuickDropX</h1>
-          <InlineStack gap="200" align="start">
-            <Button icon={CalendarIcon} variant="plain" size="slim">
-              Last 7 days
-            </Button>
-            <Text as="span" variant="bodyMd" tone="subdued">
-              Currency: USD
-            </Text>
-          </InlineStack>
-        </div>
+      {token ? (
+        <div className="">
+          {/* Header */}
+          <div className="mb-6">
+            <h1 className="text-2xl font-semibold mb-2">
+              Welcome to QuickDropX
+            </h1>
+            <InlineStack gap="200" align="start">
+              <Button icon={CalendarIcon} variant="plain" size="slim">
+                Last 7 days
+              </Button>
+              <Text as="span" variant="bodyMd" tone="subdued">
+                Currency: USD
+              </Text>
+            </InlineStack>
+          </div>
 
-        <Layout>
-          {/* Stats Cards Row */}
-          <Layout.Section>
-            <div className="flex w-full">
-              {/* {statsData.map((stat, index) => (
+          <Layout>
+            {/* Stats Cards Row */}
+            <Layout.Section>
+              <div className="flex w-full">
+                {/* {statsData.map((stat, index) => (
                 <Card key={index}>
                   <div className="p-4">
                     <InlineStack align="space-between" blockAlign="start">
@@ -184,24 +191,51 @@ export default function Index() {
                   </div>
                 </Card>
               ))} */}
-              <SummaryCard stats={statsData} />
-            </div>
-          </Layout.Section>
+                <SummaryCard stats={statsData} />
+              </div>
+            </Layout.Section>
 
-          {/* Sales Overview Chart and Overview Stats */}
-          <Layout.Section>
-            <Analytics />
-          </Layout.Section>
+            {/* Sales Overview Chart and Overview Stats */}
+            <Layout.Section>
+              <Analytics />
+            </Layout.Section>
 
-          {/* Bottom Row - Top 5 Products and Tags */}
-          <Layout.Section>
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              <TopSellingTags topSellingTags={topSellingTags} />
-              <TopSellingProducts topSellingProducts={topSellingProducts} />
+            {/* Bottom Row - Top 5 Products and Tags */}
+            <Layout.Section>
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <TopSellingTags topSellingTags={topSellingTags} />
+                <TopSellingProducts topSellingProducts={topSellingProducts} />
+              </div>
+            </Layout.Section>
+          </Layout>
+        </div>
+      ) : (
+        <div className="flex justify-center items-center w-full ">
+          <div className=" bg-white rounded-md p-4 w-96 flex flex-col gap-4">
+            <div className="flex justify-center">
+              <Logo className="bg-[#434343]" />
             </div>
-          </Layout.Section>
-        </Layout>
-      </div>
+            <TextField
+              name="email"
+              label="Email"
+              placeholder="Enter Email"
+              className="bg-[#f1f1f1] rounded-md"
+            />
+            <TextField
+              name="password"
+              label="Password"
+              placeholder="Enter Password"
+              className="bg-[#f1f1f1] rounded-md"
+            />
+
+            <GlobalButton
+              title="Sign In"
+              onClick={() => console.log("asas")}
+              classNames="py-3"
+            />
+          </div>
+        </div>
+      )}
     </Page>
   );
 }
