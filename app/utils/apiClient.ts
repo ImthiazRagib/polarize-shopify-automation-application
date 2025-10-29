@@ -1,25 +1,34 @@
-// src/utils/apiClient.js
-import axios from "axios";
+import axios, { AxiosError, InternalAxiosRequestConfig } from "axios";
+import UniversalCookie from "universal-cookie";
+
+const cookie = new UniversalCookie();
+
+// Get base URL from environment
+const baseURL = process.env.ENDPOINT_URL || "https://api.quickdropx.com/platform";
 
 // Create an axios instance
 const apiClient = axios.create({
-  baseURL: process.env.ENDPOINT_URL, // your base API URL
-  timeout: 10000, // optional: 10 seconds
+  baseURL,
+  timeout: 30000, // 30 seconds timeout
   headers: {
     "Content-Type": "application/json",
   },
 });
 
-// ✅ Request interceptor
+// ✅ Request interceptor - Add auth token to requests
 apiClient.interceptors.request.use(
-  (config) => {
-    // Example: Add token if available
-    const token = localStorage.getItem("token");
+  (config: InternalAxiosRequestConfig) => {
+    // Get token from cookie
+    const token = cookie.get("access_token");
+
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
 
-    console.log("➡️ Request:", config.method?.toUpperCase(), config.url);
+    if (process.env.NODE_ENV === "development") {
+      console.log("➡️ API Request:", config.method?.toUpperCase(), config.url);
+    }
+
     return config;
   },
   (error) => {
@@ -28,19 +37,48 @@ apiClient.interceptors.request.use(
   },
 );
 
-// ✅ Response interceptor
+// ✅ Response interceptor - Handle responses and errors
 apiClient.interceptors.response.use(
   (response) => {
-    console.log("✅ Response:", response.status, response.config.url);
-    return response.data; // unwraps the data automatically
+    if (process.env.NODE_ENV === "development") {
+      console.log("✅ API Response:", response.status, response.config.url);
+    }
+    return response; // Return full response (not just data)
   },
-  (error) => {
-    console.error("❌ API Error:", error.response || error.message);
+  (error: AxiosError) => {
+    console.error("❌ API Error:", error.response?.status, error.message);
 
-    // Example: Handle 401 Unauthorized globally
+    // Handle 401 Unauthorized - redirect to QuickDropX login
     if (error.response?.status === 401) {
-      localStorage.removeItem("token");
-      window.location.href = "/login"; // redirect to login
+      // Clear invalid token
+      cookie.remove("access_token", { path: "/" });
+      cookie.remove("user", { path: "/" });
+
+      // Redirect to QuickDropX login
+      if (typeof window !== "undefined") {
+        const redirectUrl = `https://platform.quickdropx.com/login?redirect=${encodeURIComponent(window.location.href)}`;
+        window.location.href = redirectUrl;
+      }
+    }
+
+    // Handle 403 Forbidden
+    if (error.response?.status === 403) {
+      console.error("Access forbidden:", error.response.data);
+    }
+
+    // Handle 404 Not Found
+    if (error.response?.status === 404) {
+      console.error("Resource not found:", error.config?.url);
+    }
+
+    // Handle 500 Server Error
+    if (error.response?.status === 500) {
+      console.error("Server error:", error.response.data);
+    }
+
+    // Handle network errors
+    if (!error.response) {
+      console.error("Network error - API may be unreachable");
     }
 
     return Promise.reject(error);

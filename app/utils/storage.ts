@@ -6,12 +6,14 @@ const cookie = new UniversalCookie();
 const COOKIE_EXPIRATION_DAYS = 7;
 
 export const setAccessTokenCookie = (accessToken: string) => {
-  cookie.set("access_token", JSON.stringify(accessToken), {
+  cookie.set("access_token", accessToken, {
     path: "/",
     expires: new Date(
       new Date().getTime() + COOKIE_EXPIRATION_DAYS * 24 * 60 * 60 * 1000,
     ),
-    secure: process.env.NODE_ENV === "production", // Enable secure flag in production
+    // secure: process.env.NODE_ENV === "production", // Enable secure flag in production
+    secure: true, // Must be true for SameSite=None
+    sameSite: "none",
     httpOnly: false,
   });
 };
@@ -51,8 +53,8 @@ export const getLoginTokenCookie = () => {
   return cookie.get("loginToken");
 };
 
-export const getAccessTokenFromCookie = () => {
-  return cookie.get("accessToken");
+export const getAccessTokenFromCookie = (): string | undefined => {
+  return cookie.get("access_token");
 };
 
 export const removeAccessTokenCookie = () => {

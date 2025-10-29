@@ -53,15 +53,21 @@ File-based routing using `@react-router/fs-routes`. Routes are defined in `app/r
 
 ```
 app.tsx                    # Protected layout wrapper (requires auth)
-├── app._index.tsx         # Home page - /app
-├── app.shop.tsx           # Shop/products page - /app/shop
-├── app.additional.tsx     # Additional settings - /app/additional
-└── app.drafts.tsx         # Drafts page - /app/drafts
+├── app._index.tsx         # Dashboard with analytics - /app
+├── app.marketplace.tsx    # Marketplace (Coming Soon) - /app/marketplace
+├── app.products.tsx       # Products table - /app/products
+├── app.shop.tsx           # Shop details & products - /app/shop
+├── app.drafts.tsx         # Drafts management - /app/drafts
+└── app.additional.tsx     # Additional settings - /app/additional
 
 auth.$.tsx                 # OAuth callback handler - /auth/*
 auth.login/route.tsx       # Login form - /auth/login
 
 _index/route.tsx           # Public landing page - /
+
+api/
+├── shop-info.ts           # Store shop OAuth to external backend
+└── products.api.ts        # Products API endpoint
 
 webhooks.app.uninstalled.tsx      # Webhook handler
 webhooks.app.scopes_update.tsx    # Webhook handler
@@ -72,6 +78,7 @@ webhooks.app.scopes_update.tsx    # Webhook handler
 - Actions: Handle form submissions and mutations (prefix with `action`)
 - All authenticated routes must call `authenticate.admin(request)` in loader/action
 - Auto-generated types in `.react-router/types/` provide type safety
+- Navigation: Uses Shopify App Bridge web components (`<s-app-nav>`, `<s-link>`) in `app.tsx`
 
 ### Authentication Flow
 
@@ -82,10 +89,16 @@ webhooks.app.scopes_update.tsx    # Webhook handler
 5. Session stored in Prisma SQLite database via `PrismaSessionStorage`
 6. Protected routes validate session via `authenticate.admin(request)`
 
+**Alternative Cookie-Based Auth:**
+- Dashboard (`app._index.tsx`) also checks for cookie-based tokens using `universal-cookie`
+- Uses `getAccessTokenFromCookie()` from `app/utils/storage.ts`
+- Shows login form if no token, dashboard if token exists
+
 **Key Files:**
 - `app/shopify.server.ts` - Authentication configuration and exports
 - `shopify.app.toml` - OAuth scopes and webhook configuration
 - `prisma/schema.prisma` - Session model definition
+- `app/utils/storage.ts` - Cookie and session storage utilities
 
 ### Data Layer
 
@@ -119,13 +132,35 @@ Response to Client
 **UI Framework:** Shopify Polaris + Custom Components + Tailwind CSS
 
 **Component Directory:** `app/components/`
-- `Table.tsx` - Data table with sorting, pagination, badges
+
+**UI Components:**
+- `ui/GlobalInput.tsx` - Formik-integrated input with validation, password toggle, clear button
+- `ui/GlobalButton.tsx` - Custom button component
+- `ui/TextField.tsx` - Text field with Formik integration
+- `ui/GlobalSwitch.tsx` - Toggle switch component
+- `ui/SummaryCard.tsx` - Dashboard analytics summary card
+- `ui/ErrorMessage.tsx` - Error display component
+
+**Feature Components:**
+- `Table.tsx` - Data table with sorting, pagination, badges, tooltips
+- `ProductTab.tsx` - Product form with policies, monitoring, location
+- `DraftProductRow.tsx` - Draft product list item
+- `Analytics.tsx` - Dashboard analytics with metrics and chart
+- `TopSellingTags.tsx` - Tag sales display
+- `TopSellingProducts.tsx` - Product revenue display
+- `NivoChart.tsx` - Line chart using `@nivo/line`
+- `Tabs.tsx` - Custom tab navigation
 - `Checkbox.tsx` - Custom styled checkbox
-- `CollapseList.tsx` - Expandable list with multi-select
-- `ProductTab.tsx` - Product form/details
-- `Tabs.tsx` - Tab navigation
-- `ui/GlobalInput.tsx` - Formik-integrated input with validation
-- `assets/` - Images, SVGs, and data structures
+- `Image.tsx` - Image component
+
+**Tab Components:** `components/tabs/`
+- Product details, description, images, variants, specifications
+
+**Assets:**
+- `assets/svgs/Logo.tsx` - Logo component
+- `assets/images/` - Images and placeholders
+- `assets/data/productsData.ts` - Mock product data
+- `app/data/draftProducts.ts` - Mock draft products data
 
 **Styling Approach:**
 - Tailwind CSS v4 for utilities
@@ -135,8 +170,11 @@ Response to Client
   - `--input-bg: #f3f3f5`
 - Polaris components for consistent Shopify UX
 
-**Custom Hooks:**
-- `useTableDrag()` - Horizontal table scrolling via drag (`app/utils/hooks/useTableDrag.ts`)
+**Custom Utilities:**
+- `useTableDrag()` - Hook for horizontal table scrolling via mouse drag
+- `cn()` - Class name merging utility (clsx + tailwind-merge) in `app/utils/cn.ts`
+- `truncateString()` - String truncation helper
+- `apiClient.ts` - Axios instance with interceptors for token injection and error handling
 
 ### Webhook Handling
 
@@ -173,8 +211,9 @@ NODE_ENV=development
 
 **Runtime Variables:**
 - `SHOPIFY_APP_URL` - Auto-set by `shopify app dev`
-- `FRONTEND_PORT` - Used for HMR configuration
+- `FRONTEND_PORT` - Used for HMR configuration (default: 8002 for remote)
 - `PORT` - Vite dev server port (default: 3000)
+- `SHOP_CUSTOM_DOMAIN` - Optional custom shop domain
 
 ## Development Workflow
 
@@ -313,24 +352,37 @@ export default function MyRoute() {
 }
 ```
 
+**Form Validation:**
+- Formik v2.4.6 + Yup v1.7.1 for client-side validation
+- Validation schemas in `app/validations/` (e.g., `auth/schema.ts` for sign-in)
+- Formik-integrated inputs in `app/components/ui/` components
+
 ## Configuration Files
 
 - `shopify.app.toml` - Shopify app metadata, OAuth scopes, webhooks
 - `shopify.web.toml` - Web server config for Shopify CLI
 - `vite.config.ts` - Build configuration, HMR setup, CORS
-- `tsconfig.json` - TypeScript compiler options
+- `tsconfig.json` - TypeScript compiler options (strict mode enabled)
 - `prisma/schema.prisma` - Database schema
 - `package.json` - Dependencies and scripts
 - `.env` - Environment variables (not committed)
+- `.graphqlrc.ts` - GraphQL schema introspection config (Admin API October 2025)
+- `.eslintrc.cjs` - ESLint configuration
+- `Dockerfile` - Docker container setup (Node 20 Alpine with OpenSSL)
 
 ## HMR Configuration
 
 The app has custom HMR setup for both local and remote development:
 
 **Localhost:** WebSocket on port 64999
-**Remote:** WSS on port from `FRONTEND_PORT` env var
+**Remote:** WSS on port from `FRONTEND_PORT` env var (default: 8002), clientPort 443
 
 Configuration in `vite.config.ts` handles this automatically based on `SHOPIFY_APP_URL`.
+
+**Vite Plugins:**
+- `reactRouter()` - React Router integration
+- `tsconfigPaths()` - TypeScript path mapping
+- `tailwindcss()` - Tailwind CSS v4 integration
 
 ## Shopify Admin API
 
@@ -389,14 +441,24 @@ npm run build
 
 ## Key Dependencies
 
-- `@shopify/shopify-app-react-router` - Official React Router adapter
-- `@shopify/app-bridge-react` - Embedded app integration
-- `@shopify/polaris` - UI component library
-- `@react-router/dev` - React Router SSR framework
-- `prisma` - Database ORM
-- `axios` - HTTP client for external backend
-- `formik` - Form validation
-- `tailwindcss` - Utility CSS framework
+- `@shopify/shopify-app-react-router` v1.0.0 - Official React Router adapter
+- `@shopify/app-bridge-react` v4.2.4 - Embedded app integration
+- `@shopify/polaris` v13.9.5 - UI component library
+- `@react-router/dev` v7.9.3 - React Router SSR framework
+- `prisma` v6.16.3 - Database ORM
+- `axios` v1.12.2 - HTTP client for external backend
+- `formik` v2.4.6 + `yup` v1.7.1 - Form validation
+- `tailwindcss` v4.1.15 - Utility CSS framework
+- `@nivo/line` v0.99.0 - Data visualization (charts)
+- `universal-cookie` v8.0.1 - Cookie management
+- `clsx` + `tailwind-merge` - Class name utilities
+
+## Testing
+
+**No testing infrastructure currently exists in this project.**
+- No test files or testing frameworks configured
+- No test scripts in `package.json`
+- Consider adding Vitest for unit/integration testing
 
 ## Notes for AI Assistants
 
@@ -407,3 +469,7 @@ npm run build
 - Run `npm run typecheck` after route changes
 - External backend URL is in `ENDPOINT_URL` env var
 - Session is stored in SQLite via Prisma, not in-memory
+- All `.server.ts` files run only on the server - never import in client components
+- Use `cn()` utility from `app/utils/cn.ts` for merging Tailwind classes
+- Form validation schemas should be defined in `app/validations/` using Yup
+- Mock data files are in `app/data/` and `app/assets/data/` for development
