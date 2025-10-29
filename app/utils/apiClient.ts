@@ -4,7 +4,8 @@ import UniversalCookie from "universal-cookie";
 const cookie = new UniversalCookie();
 
 // Get base URL from environment
-const baseURL = process.env.ENDPOINT_URL || "https://api.quickdropx.com/platform";
+const baseURL =
+  process.env.ENDPOINT_URL || "https://api.quickdropx.com/platform";
 
 // Create an axios instance
 const apiClient = axios.create({
@@ -25,7 +26,7 @@ apiClient.interceptors.request.use(
       config.headers.Authorization = `Bearer ${token}`;
     }
 
-    if (process.env.NODE_ENV === "development") {
+    if (process.env.NODE_ENV === "dev") {
       console.log("➡️ API Request:", config.method?.toUpperCase(), config.url);
     }
 
@@ -40,7 +41,7 @@ apiClient.interceptors.request.use(
 // ✅ Response interceptor - Handle responses and errors
 apiClient.interceptors.response.use(
   (response) => {
-    if (process.env.NODE_ENV === "development") {
+    if (process.env.NODE_ENV === "dev") {
       console.log("✅ API Response:", response.status, response.config.url);
     }
     return response; // Return full response (not just data)

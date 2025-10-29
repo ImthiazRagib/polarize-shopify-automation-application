@@ -9,6 +9,7 @@ This is a Shopify embedded app built with React Router v7, TypeScript, and Shopi
 ## Common Commands
 
 ### Development
+
 ```bash
 npm run dev              # Start Shopify development server with HMR
 npm run typecheck        # Generate types and run TypeScript compiler
@@ -17,6 +18,7 @@ npm run build            # Build for production
 ```
 
 ### Database Operations
+
 ```bash
 npm run setup            # Run Prisma migrations and generate client (use after git pull)
 npx prisma generate      # Generate Prisma client types
@@ -25,6 +27,7 @@ npx prisma studio        # Open database GUI
 ```
 
 ### Shopify CLI
+
 ```bash
 npm run deploy           # Deploy app to Shopify
 npm run config:link      # Link to existing app configuration
@@ -33,6 +36,7 @@ npm run generate         # Generate extension or other Shopify resources
 ```
 
 ### Docker
+
 ```bash
 npm run docker-start     # Run setup and start in Docker container
 ```
@@ -40,6 +44,7 @@ npm run docker-start     # Run setup and start in Docker container
 ## Architecture
 
 ### Framework Stack
+
 - **React Router v7.9.3** - SSR framework with file-based routing
 - **React 18** - UI library with concurrent features
 - **TypeScript** - Strict type checking enabled
@@ -74,6 +79,7 @@ webhooks.app.scopes_update.tsx    # Webhook handler
 ```
 
 **Key Routing Concepts:**
+
 - Loaders: Server-side data fetching before render (prefix with `loader`)
 - Actions: Handle form submissions and mutations (prefix with `action`)
 - All authenticated routes must call `authenticate.admin(request)` in loader/action
@@ -90,11 +96,13 @@ webhooks.app.scopes_update.tsx    # Webhook handler
 6. Protected routes validate session via `authenticate.admin(request)`
 
 **Alternative Cookie-Based Auth:**
+
 - Dashboard (`app._index.tsx`) also checks for cookie-based tokens using `universal-cookie`
 - Uses `getAccessTokenFromCookie()` from `app/utils/storage.ts`
 - Shows login form if no token, dashboard if token exists
 
 **Key Files:**
+
 - `app/shopify.server.ts` - Authentication configuration and exports
 - `shopify.app.toml` - OAuth scopes and webhook configuration
 - `prisma/schema.prisma` - Session model definition
@@ -103,11 +111,13 @@ webhooks.app.scopes_update.tsx    # Webhook handler
 ### Data Layer
 
 **Prisma Database:**
+
 - Provider: SQLite (`file:dev.sqlite`)
 - Single model: `Session` (Shopify session management)
 - Location: `prisma/schema.prisma`
 
 **Data Flow:**
+
 ```
 React Component
     ↓ (form submission)
@@ -121,6 +131,7 @@ Response to Client
 ```
 
 **External Backend Integration:**
+
 - Base URL: `process.env.ENDPOINT_URL`
 - Known endpoints:
   - `POST /shopify-o-auth/create` - Store shop OAuth data
@@ -134,6 +145,7 @@ Response to Client
 **Component Directory:** `app/components/`
 
 **UI Components:**
+
 - `ui/GlobalInput.tsx` - Formik-integrated input with validation, password toggle, clear button
 - `ui/GlobalButton.tsx` - Custom button component
 - `ui/TextField.tsx` - Text field with Formik integration
@@ -142,6 +154,7 @@ Response to Client
 - `ui/ErrorMessage.tsx` - Error display component
 
 **Feature Components:**
+
 - `Table.tsx` - Data table with sorting, pagination, badges, tooltips
 - `ProductTab.tsx` - Product form with policies, monitoring, location
 - `DraftProductRow.tsx` - Draft product list item
@@ -154,15 +167,18 @@ Response to Client
 - `Image.tsx` - Image component
 
 **Tab Components:** `components/tabs/`
+
 - Product details, description, images, variants, specifications
 
 **Assets:**
+
 - `assets/svgs/Logo.tsx` - Logo component
 - `assets/images/` - Images and placeholders
 - `assets/data/productsData.ts` - Mock product data
 - `app/data/draftProducts.ts` - Mock draft products data
 
 **Styling Approach:**
+
 - Tailwind CSS v4 for utilities
 - CSS variables in `app/index.css` for theme colors:
   - `--color-primary: #f79a20` (orange)
@@ -171,6 +187,7 @@ Response to Client
 - Polaris components for consistent Shopify UX
 
 **Custom Utilities:**
+
 - `useTableDrag()` - Hook for horizontal table scrolling via mouse drag
 - `cn()` - Class name merging utility (clsx + tailwind-merge) in `app/utils/cn.ts`
 - `truncateString()` - String truncation helper
@@ -189,6 +206,7 @@ Configured in `shopify.app.toml`:
    - Handler: `app/routes/webhooks.app.scopes_update.tsx`
 
 **Webhook Pattern:**
+
 ```typescript
 export const action = async ({ request }) => {
   const { payload, session, topic, shop } = await authenticate.webhook(request);
@@ -200,17 +218,23 @@ export const action = async ({ request }) => {
 ### Environment Configuration
 
 **Required Variables (`.env`):**
+
 ```env
 SHOPIFY_API_KEY=<your-api-key>
 SHOPIFY_API_SECRET=<your-api-secret>
 SCOPES=read_products,write_products,read_orders,write_orders,read_customers
 SHOPIFY_APP_URL=<auto-set-by-cli>
+SHOPIFY_APP_HANDLE=quickdropx-frontend
 ENDPOINT_URL=https://your-backend-api.com/api
-NODE_ENV=development
+PLATFORM_URL=https://platform.quickdropx.com
+NODE_ENV=dev
 ```
 
 **Runtime Variables:**
+
 - `SHOPIFY_APP_URL` - Auto-set by `shopify app dev`
+- `SHOPIFY_APP_HANDLE` - Your app's handle from Partners dashboard (for redirect URLs)
+- `PLATFORM_URL` - QuickDropX platform URL for authentication redirects
 - `FRONTEND_PORT` - Used for HMR configuration (default: 8002 for remote)
 - `PORT` - Vite dev server port (default: 3000)
 - `SHOP_CUSTOM_DOMAIN` - Optional custom shop domain
@@ -220,19 +244,23 @@ NODE_ENV=development
 ### Starting Development
 
 1. **Install dependencies:**
+
    ```bash
    npm install
    ```
 
 2. **Setup database:**
+
    ```bash
    npm run setup
    ```
 
 3. **Start dev server:**
+
    ```bash
    npm run dev
    ```
+
    This runs:
    - `prisma generate` (pre-dev hook)
    - `prisma migrate deploy`
@@ -247,11 +275,13 @@ NODE_ENV=development
 React Router auto-generates types in `.react-router/types/` based on your routes.
 
 **Regenerate types:**
+
 ```bash
 npm run typecheck
 ```
 
 **Using generated types:**
+
 ```typescript
 import type { Route } from "./+types/route"; // Auto-generated
 
@@ -263,22 +293,26 @@ export async function loader({ request }: Route.LoaderArgs) {
 ### Making Code Changes
 
 **When adding new routes:**
+
 1. Create file in `app/routes/` following naming convention
 2. Run `npm run typecheck` to generate types
 3. Import generated types from `./+types/route`
 
 **When modifying Prisma schema:**
+
 1. Edit `prisma/schema.prisma`
 2. Run `npx prisma migrate dev --name <migration-name>`
 3. Prisma client types auto-update
 
 **When adding components:**
+
 1. Create in `app/components/`
 2. Use Polaris components for consistency
 3. Apply Tailwind for custom styling
 4. Import from `@shopify/polaris` and `@shopify/polaris-icons`
 
 **When calling Shopify APIs:**
+
 ```typescript
 export async function loader({ request }: Route.LoaderArgs) {
   const { admin, session } = await authenticate.admin(request);
@@ -301,6 +335,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 ### Testing API Endpoints
 
 **Internal API routes:**
+
 ```bash
 # Located in app/routes/api/
 curl -X POST http://localhost:3000/api/shop-info \
@@ -311,7 +346,9 @@ curl -X POST http://localhost:3000/api/shop-info \
 ## Important Patterns
 
 ### Server-Side Code
+
 All files with `.server.ts` suffix run only on the server:
+
 - `app/shopify.server.ts` - Shopify authentication
 - `app/db.server.ts` - Prisma client singleton
 - `auth.login/error.server.tsx` - Error utilities
@@ -319,7 +356,9 @@ All files with `.server.ts` suffix run only on the server:
 **Never import server code in client components.**
 
 ### Error Handling
+
 Routes use `boundary.error()` from Shopify adapter for error boundaries:
+
 ```typescript
 import { boundary } from "@shopify/shopify-app-react-router";
 
@@ -327,7 +366,9 @@ export const ErrorBoundary = boundary.error;
 ```
 
 ### Session Access
+
 Always destructure what you need from `authenticate.admin()`:
+
 ```typescript
 const { admin, session, sessionToken } = await authenticate.admin(request);
 ```
@@ -337,7 +378,9 @@ const { admin, session, sessionToken } = await authenticate.admin(request);
 - `sessionToken` - JWT for external API authentication
 
 ### Form Handling
+
 Use React Router's form actions with Formik for client-side validation:
+
 ```typescript
 import { Form } from "react-router";
 
@@ -353,6 +396,7 @@ export default function MyRoute() {
 ```
 
 **Form Validation:**
+
 - Formik v2.4.6 + Yup v1.7.1 for client-side validation
 - Validation schemas in `app/validations/` (e.g., `auth/schema.ts` for sign-in)
 - Formik-integrated inputs in `app/components/ui/` components
@@ -380,6 +424,7 @@ The app has custom HMR setup for both local and remote development:
 Configuration in `vite.config.ts` handles this automatically based on `SHOPIFY_APP_URL`.
 
 **Vite Plugins:**
+
 - `reactRouter()` - React Router integration
 - `tsconfigPaths()` - TypeScript path mapping
 - `tailwindcss()` - Tailwind CSS v4 integration
@@ -391,6 +436,7 @@ Configuration in `vite.config.ts` handles this automatically based on `SHOPIFY_A
 **Scopes:** read_products, write_products, read_orders, write_orders, read_customers
 
 **GraphQL Usage:**
+
 ```typescript
 const response = await admin.graphql(`
   #graphql
@@ -403,6 +449,7 @@ const response = await admin.graphql(`
 ```
 
 **REST Usage:**
+
 ```typescript
 const response = await admin.rest.get({
   path: "products.json",
@@ -412,27 +459,32 @@ const response = await admin.rest.get({
 ## Troubleshooting
 
 ### Type Errors After Route Changes
+
 ```bash
 npm run typecheck  # Regenerate route types
 ```
 
 ### Database Issues
+
 ```bash
 npx prisma migrate reset  # Reset database (destructive)
 npx prisma studio         # Inspect database visually
 ```
 
 ### HMR Not Working
+
 - Check `SHOPIFY_APP_URL` is set correctly
 - Verify firewall allows WebSocket connections
 - Try restarting dev server
 
 ### Session Errors
+
 - Ensure `prisma/dev.sqlite` exists
 - Run `npm run setup` to migrate database
 - Check `SHOPIFY_API_KEY` and `SHOPIFY_API_SECRET` in `.env`
 
 ### Build Failures
+
 ```bash
 rm -rf node_modules .react-router build
 npm install
@@ -456,6 +508,7 @@ npm run build
 ## Testing
 
 **No testing infrastructure currently exists in this project.**
+
 - No test files or testing frameworks configured
 - No test scripts in `package.json`
 - Consider adding Vitest for unit/integration testing

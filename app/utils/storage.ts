@@ -11,7 +11,7 @@ export const setAccessTokenCookie = (accessToken: string) => {
     expires: new Date(
       new Date().getTime() + COOKIE_EXPIRATION_DAYS * 24 * 60 * 60 * 1000,
     ),
-    // secure: process.env.NODE_ENV === "production", // Enable secure flag in production
+    // secure: process.env.NODE_ENV === "prod", // Enable secure flag in production
     secure: true, // Must be true for SameSite=None
     sameSite: "none",
     httpOnly: false,
@@ -44,7 +44,7 @@ export const setLoginTokenCookie = (loginToken: string) => {
     expires: new Date(
       new Date().getTime() + COOKIE_EXPIRATION_DAYS * 24 * 60 * 60 * 1000,
     ),
-    secure: process.env.NODE_ENV === "production", // Enable secure flag in production
+    secure: process.env.NODE_ENV === "prod", // Enable secure flag in production
     httpOnly: false,
   });
 };
@@ -71,7 +71,7 @@ export const setRefreshTokenCookie = (refreshToken: string) => {
     expires: new Date(
       new Date().getTime() + COOKIE_EXPIRATION_DAYS * 24 * 60 * 60 * 1000,
     ),
-    secure: process.env.NODE_ENV === "production",
+    secure: process.env.NODE_ENV === "prod",
   });
 };
 
@@ -89,7 +89,7 @@ export const setUserCookie = (user: any) => {
     expires: new Date(
       new Date().getTime() + COOKIE_EXPIRATION_DAYS * 24 * 60 * 60 * 1000,
     ),
-    secure: process.env.NODE_ENV === "production",
+    secure: process.env.NODE_ENV === "prod",
     httpOnly: false,
   });
 };

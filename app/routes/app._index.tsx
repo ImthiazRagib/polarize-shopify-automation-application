@@ -1,22 +1,24 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { Page, Text } from "@shopify/polaris";
 import { boundary } from "@shopify/shopify-app-react-router/server";
-import type { HeadersFunction, LoaderFunctionArgs } from "react-router";
-import { useLoaderData, useRouteError, useSearchParams } from "react-router";
-import { authenticate } from "../shopify.server";
-import { storeShopInfo } from "./api/shop-info";
-import {
-  getAccessTokenFromCookie,
-  setAccessTokenCookie,
-} from "app/utils/storage";
-import { useEffect, useState } from "react";
-import { LoginPrompt } from "app/components/dashboard/LoginPrompt";
 import { DashboardContent } from "app/components/dashboard/DashboardContent";
+import { LoginPrompt } from "app/components/dashboard/LoginPrompt";
 import {
   statsData,
   topSellingProducts,
   topSellingTags,
 } from "app/data/dashboard";
+import { PLATFORM_URL } from "app/utils/constants";
+import { getShopifyRedirectUrl } from "app/utils/getShopifyRedirectUrl";
+import {
+  getAccessTokenFromCookie,
+  setAccessTokenCookie,
+} from "app/utils/storage";
+import { useEffect, useState } from "react";
+import type { HeadersFunction, LoaderFunctionArgs } from "react-router";
+import { useLoaderData, useRouteError, useSearchParams } from "react-router";
+import { authenticate } from "../shopify.server";
+import { storeShopInfo } from "./api/shop-info";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const auth = await authenticate.admin(request);
@@ -102,22 +104,18 @@ export default function Index() {
   }, [searchParams, setSearchParams]);
 
   const handleLoginClick = () => {
-    const token = getAccessTokenFromCookie();
+    // Get clean Shopify admin URL for redirect (not Cloudflare URL)
+    const shopifyRedirectUrl = getShopifyRedirectUrl(
+      shop.myshopifyDomain,
+      "app",
+    );
 
-    if (token) {
-      const currentUrl = window.location.href;
-      // Use local development URL or production URL based on environment
-      // const loginBaseUrl =
-      //   process.env.NODE_ENV === "development"
-      //     ? "http://172.19.240.1:3000/login"
-      //     : "https://platform.quickdropx.com/login";
+    // Use local development URL or production URL based on environment
 
-      // const redirectUrl = `${process.env.PLATFORM_URL}/login?shopify_redirect=${encodeURIComponent(currentUrl)}`;
-      const redirectUrl = `http://localhost:3000/login?shopify_redirect=${encodeURIComponent(currentUrl)}`;
+    const loginUrl = `${PLATFORM_URL}/login?shopify_redirect=${encodeURIComponent(shopifyRedirectUrl)}`;
 
-      // Open in new tab
-      window.open(redirectUrl, "_blank");
-    }
+    // Open in new tab
+    window.open(loginUrl, "_blank");
   };
 
   // Show loading state while checking token
@@ -133,8 +131,8 @@ export default function Index() {
     );
   }
 
-  // Show login prompt if no token
-  if (hasToken) {
+  // Show login prompt if NO token
+  if (!hasToken) {
     return (
       <Page fullWidth>
         <LoginPrompt onLoginClick={handleLoginClick} />
@@ -142,7 +140,7 @@ export default function Index() {
     );
   }
 
-  // Show dashboard if token exists
+  // Show dashboard if token EXISTS
   return (
     <Page fullWidth>
       <DashboardContent
