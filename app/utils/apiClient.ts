@@ -1,11 +1,11 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from "axios";
 import UniversalCookie from "universal-cookie";
+import { ENDPOINT_URL } from "./constants";
 
 const cookie = new UniversalCookie();
 
 // Get base URL from environment
-const baseURL =
-  process.env.ENDPOINT_URL || "https://api.quickdropx.com/platform";
+const baseURL = ENDPOINT_URL || "https://api.quickdropx.com/platform";
 
 // Create an axios instance
 const apiClient = axios.create({
