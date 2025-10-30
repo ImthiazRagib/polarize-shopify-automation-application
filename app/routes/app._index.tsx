@@ -1,24 +1,17 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { Page, Text } from "@shopify/polaris";
+import { Page } from "@shopify/polaris";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { DashboardContent } from "app/components/dashboard/DashboardContent";
-import { LoginPrompt } from "app/components/dashboard/LoginPrompt";
 import {
   statsData,
   topSellingProducts,
   topSellingTags,
 } from "app/data/dashboard";
-import { PLATFORM_URL } from "app/utils/constants";
-import { getShopifyRedirectUrl } from "app/utils/getShopifyRedirectUrl";
-import {
-  getAccessTokenFromCookie,
-  setAccessTokenCookie,
-} from "app/utils/storage";
-import { useEffect, useState } from "react";
 import type { HeadersFunction, LoaderFunctionArgs } from "react-router";
-import { useLoaderData, useRouteError, useSearchParams } from "react-router";
+import { useLoaderData, useRouteError } from "react-router";
 import { authenticate } from "../shopify.server";
 import { storeShopInfo } from "./api/shop-info";
+import { ProtectedRoute } from "app/components/auth";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const auth = await authenticate.admin(request);
@@ -74,82 +67,19 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 
 export default function Index() {
   const { shop } = useLoaderData<typeof loader>();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const [hasToken, setHasToken] = useState<boolean>(false);
-  const [isChecking, setIsChecking] = useState<boolean>(true);
-
-  const checkToken = () => {
-    const token = getAccessTokenFromCookie();
-    setHasToken(!!token);
-    setIsChecking(false);
-  };
-
-  useEffect(() => {
-    // Check for access token in query params
-    const accessTokenFromQuery = searchParams.get("access_token");
-
-    if (accessTokenFromQuery) {
-      // Store token in cookies
-      setAccessTokenCookie(accessTokenFromQuery);
-      setHasToken(true);
-      setIsChecking(false);
-
-      // Remove token from URL for security
-      searchParams.delete("access_token");
-      setSearchParams(searchParams, { replace: true });
-    } else {
-      // If not in query params, check cookies
-      checkToken();
-    }
-  }, [searchParams, setSearchParams]);
-
-  const handleLoginClick = () => {
-    // Get clean Shopify admin URL for redirect (not Cloudflare URL)
-    const shopifyRedirectUrl = getShopifyRedirectUrl(
-      shop.myshopifyDomain,
-      "app",
-    );
-
-    // Use local development URL or production URL based on environment
-
-    const loginUrl = `${PLATFORM_URL}/login?shopify_redirect=${encodeURIComponent(shopifyRedirectUrl)}`;
-
-    // Open in new tab
-    window.open(loginUrl, "_blank");
-  };
-
-  // Show loading state while checking token
-  if (isChecking) {
-    return (
-      <Page fullWidth>
-        <div className="flex justify-center items-center min-h-[400px]">
-          <Text as="p" variant="bodyLg">
-            Loading...
-          </Text>
-        </div>
-      </Page>
-    );
-  }
-
-  // Show login prompt if NO token
-  if (!hasToken) {
-    return (
-      <Page fullWidth>
-        <LoginPrompt onLoginClick={handleLoginClick} />
-      </Page>
-    );
-  }
 
   // Show dashboard if token EXISTS
   return (
-    <Page fullWidth>
-      <DashboardContent
-        currencyCode={shop.currencyCode}
-        statsData={statsData}
-        topSellingTags={topSellingTags}
-        topSellingProducts={topSellingProducts}
-      />
-    </Page>
+    <ProtectedRoute>
+      <Page fullWidth>
+        <DashboardContent
+          currencyCode={shop.currencyCode}
+          statsData={statsData}
+          topSellingTags={topSellingTags}
+          topSellingProducts={topSellingProducts}
+        />
+      </Page>
+    </ProtectedRoute>
   );
 }
 
