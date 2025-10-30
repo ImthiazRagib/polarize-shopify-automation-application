@@ -7,23 +7,39 @@ import {
 import { LoginModal } from "./LoginModal";
 import { PLATFORM_URL } from "app/utils/constants";
 import { getShopifyRedirectUrl } from "app/utils/getShopifyRedirectUrl";
-import { useLoaderData, useSearchParams } from "react-router";
-import { loader } from "app/routes/app._index";
+import { useSearchParams, useOutletContext } from "react-router";
 
 interface ProtectedRouteProps {
   children: ReactNode;
-  redirectUrl?: string;
+  shop?: {
+    myshopifyDomain: string;
+    [key: string]: unknown;
+  };
 }
 
-export function ProtectedRoute({ children }: ProtectedRouteProps) {
-  const { shop } = useLoaderData<typeof loader>();
+interface OutletContext {
+  shop: {
+    myshopifyDomain: string;
+    id: string;
+  };
+}
+
+export function ProtectedRoute({ children, shop: shopProp }: ProtectedRouteProps) {
+  const outletContext = useOutletContext<OutletContext>();
+  const shop = shopProp || outletContext?.shop;
+
   const [searchParams, setSearchParams] = useSearchParams();
   const [hasToken, setHasToken] = useState<boolean>(false);
   const [isChecking, setIsChecking] = useState<boolean>(true);
 
+  if (!shop) {
+    throw new Error(
+      "ProtectedRoute requires shop data. Make sure parent route passes shop via outlet context."
+    );
+  }
+
   const checkToken = () => {
     const token = getAccessTokenFromCookie();
-    console.log("accessToken", token);
     setHasToken(!!token);
     setIsChecking(false);
   };
@@ -51,10 +67,8 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
     // Get clean Shopify admin URL for redirect (not Cloudflare URL)
     const shopifyRedirectUrl = getShopifyRedirectUrl(
       shop.myshopifyDomain,
-      "app",
+      "app"
     );
-
-    // Use local development URL or production URL based on environment
 
     const loginUrl = `${PLATFORM_URL}/login?shopify_redirect=${encodeURIComponent(shopifyRedirectUrl)}`;
 

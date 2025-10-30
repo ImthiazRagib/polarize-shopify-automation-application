@@ -9,12 +9,19 @@ import "@shopify/polaris/build/esm/styles.css";
 import "../index.css";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
-  await authenticate.admin(request);
-  return { apiKey: process.env.SHOPIFY_API_KEY || "" };
+  const { session } = await authenticate.admin(request);
+
+  return {
+    apiKey: process.env.SHOPIFY_API_KEY || "",
+    shop: {
+      myshopifyDomain: session.shop,
+      id: session.id,
+    },
+  };
 };
 
 export default function App() {
-  const { apiKey } = useLoaderData<typeof loader>();
+  const { apiKey, shop } = useLoaderData<typeof loader>();
 
   return (
     <ShopifyAppProvider apiKey={apiKey} embedded>
@@ -26,7 +33,7 @@ export default function App() {
           <s-link href="/app/drafts">Drafts</s-link>
           <s-link href="/app/shop">Shopify App</s-link>
         </s-app-nav>
-        <Outlet />
+        <Outlet context={{ shop }} />
       </PolarisProvider>
     </ShopifyAppProvider>
   );

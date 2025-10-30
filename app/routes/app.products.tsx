@@ -16,18 +16,11 @@ import {
 } from "@shopify/polaris";
 import { SearchIcon } from "@shopify/polaris-icons";
 import { boundary } from "@shopify/shopify-app-react-router/server";
-import { authenticate } from "app/shopify.server";
 import { ProtectedRoute } from "app/components/auth";
 import { getProducts, type ProductsResponse } from "app/services/products.api";
-import type { HeadersFunction, LoaderFunctionArgs } from "react-router";
+import type { HeadersFunction } from "react-router";
 import { useRouteError } from "react-router";
 import Image from "app/components/Image";
-
-// Authenticate with Shopify (required for embedded app)
-export const loader = async ({ request }: LoaderFunctionArgs) => {
-  await authenticate.admin(request);
-  return {};
-};
 
 export default function Products() {
   const [isLoading, setIsLoading] = useState<boolean>(false);
@@ -136,7 +129,7 @@ export default function Products() {
       >
         <BlockStack gap="400">
           {/* Search */}
-          <Card>
+          <div className="flex ">
             <TextField
               label=""
               value={filters.search}
@@ -147,7 +140,7 @@ export default function Products() {
               onClearButtonClick={() => handleSearchChange("")}
               autoComplete="off"
             />
-          </Card>
+          </div>
 
           {/* Error State */}
           {error && (
