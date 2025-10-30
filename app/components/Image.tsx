@@ -4,13 +4,13 @@ import noProductImage from "../assets/images/no-product.jpg";
 
 type ProductImageProps = {
   title?: string;
-  mainImage: string | undefined;
+  src: string | undefined;
   className?: string;
 };
 
 const Image: React.FC<ProductImageProps> = ({
   title,
-  mainImage,
+  src: mainImage,
   className,
 }) => {
   const [imgSrc, setImgSrc] = useState<any>(mainImage ?? noProductImage);

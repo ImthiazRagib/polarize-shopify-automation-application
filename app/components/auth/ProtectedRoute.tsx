@@ -15,25 +15,6 @@ interface ProtectedRouteProps {
   redirectUrl?: string;
 }
 
-/**
- * ProtectedRoute wrapper component
- *
- * Checks for access_token in cookies:
- * - If token exists: renders children
- * - If no token: shows login modal
- * - While checking: shows loading spinner
- *
- * @example
- * ```tsx
- * export default function MyProtectedPage() {
- *   return (
- *     <ProtectedRoute>
- *       <Page>Your protected content</Page>
- *     </ProtectedRoute>
- *   );
- * }
- * ```
- */
 export function ProtectedRoute({ children }: ProtectedRouteProps) {
   const { shop } = useLoaderData<typeof loader>();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -42,6 +23,7 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
 
   const checkToken = () => {
     const token = getAccessTokenFromCookie();
+    console.log("accessToken", token);
     setHasToken(!!token);
     setIsChecking(false);
   };
@@ -93,6 +75,7 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
       </Page>
     );
   }
+
   // Show login modal if no token
   if (!hasToken) {
     return (

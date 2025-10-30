@@ -53,13 +53,6 @@ apiClient.interceptors.response.use(
     if (error.response?.status === 401) {
       // Clear invalid token
       cookie.remove("access_token", { path: "/" });
-      cookie.remove("user", { path: "/" });
-
-      // Redirect to QuickDropX login
-      if (typeof window !== "undefined") {
-        const redirectUrl = `https://platform.quickdropx.com/login?redirect=${encodeURIComponent(window.location.href)}`;
-        window.location.href = redirectUrl;
-      }
     }
 
     // Handle 403 Forbidden
