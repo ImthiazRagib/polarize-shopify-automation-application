@@ -301,6 +301,7 @@ import {
 } from "@shopify/polaris-icons";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { ProtectedRoute } from "app/components/auth";
+import Image from "app/components/Image";
 import { ProductDetail } from "app/components/ProductDetail";
 import { dummyProducts, tableStyles } from "app/data/products";
 import { getProducts } from "app/services/products.api";
@@ -438,10 +439,10 @@ export default function Products() {
   };
 
   // Convert products to table rows
-  const rows = dummyProducts.map((product) => [
+  const rows = products?.data?.list?.map((product) => [
     // Name with image and tooltip
     <div
-      key={`name-${product.id}`}
+      key={`name-${product._id}`}
       className="flex items-center gap-3 cursor-pointer"
       onClick={() => setSelectedProduct(product)}
       role="button"
@@ -454,12 +455,13 @@ export default function Products() {
     >
       <img
         src={product.image}
-        alt={product.name}
+        alt={product.title}
         className="w-10 h-10 rounded object-cover"
       />
-      <Tooltip content={product.name} dismissOnMouseOut>
+      <Image src={product?.mainImage?.url} />
+      <Tooltip content={product.originalTitle} dismissOnMouseOut>
         <span className="text-sm cursor-pointer font-bold hover:underline">
-          {truncateString(product.displayName, 45)}
+          {truncateString(product.originalTitle, 45)}
         </span>
       </Tooltip>
     </div>,
@@ -605,9 +607,12 @@ export default function Products() {
       <Page fullWidth>
         {/* Header */}
         <InlineStack align="space-between" blockAlign="center">
-          <Text as="h1" variant="headingLg">
-            Products ({dummyProducts.length})
-          </Text>
+          {products?.data?.list && (
+            <Text as="h1" variant="headingLg">
+              Products ({products?.data?.list?.length})
+            </Text>
+          )}
+
           <TextField
             label=""
             value={filters.search}
