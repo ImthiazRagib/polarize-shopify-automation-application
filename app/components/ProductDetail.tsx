@@ -2,12 +2,10 @@
 import {
   Badge,
   BlockStack,
-  Box,
   Button,
   Card,
   Icon,
   InlineStack,
-  Tabs,
   Text,
 } from "@shopify/polaris";
 import {
@@ -23,6 +21,7 @@ import { ProductTab } from "./tabs/ProductTab";
 import { VariantsTab } from "./tabs/VariantsTab";
 import GlobalButton from "./ui/GlobalButton";
 import Image from "./Image";
+import Tabs from "./Tabs";
 
 interface ProductDetailProps {
   product: {
@@ -77,43 +76,33 @@ interface ProductDetailProps {
 }
 
 export function ProductDetail({ product, onBack }: ProductDetailProps) {
-  const [selectedTab, setSelectedTab] = useState(0);
+  const [activeTab, setActiveTab] = useState("product");
 
   const tabs = [
     {
-      key: 0,
-      id: "product",
-      content: "Product",
-      panelID: "product-panel",
+      label: "Product",
+      value: "product",
       component: ProductTab,
     },
     {
-      key: 1,
-      id: "description",
-      content: "Description",
-      panelID: "description-panel",
+      label: "Description",
+      value: "description",
       component: DescriptionTab,
     },
     {
-      key: 2,
-      id: "variants",
-      content: "Variants",
-      badge: product.variantCount?.toString() || "0",
-      panelID: "variants-panel",
+      label: "Variants",
+      value: "variants",
+      count: product.variantCount || product.totalVariants || 0,
       component: VariantsTab,
     },
     {
-      key: 3,
-      id: "images",
-      content: "Images",
-      panelID: "images-panel",
+      label: "Images",
+      value: "images",
       component: ImagesTab,
     },
     {
-      key: 4,
-      id: "item-specifications",
-      content: "Item Specifications",
-      panelID: "item-specifications-panel",
+      label: "Item Specifications",
+      value: "item-specifications",
       component: ItemSpecificationsTab,
     },
   ];
@@ -338,15 +327,21 @@ Sales Information:
 
       {/* Product Details Tabs */}
       <Card>
-        <Tabs tabs={tabs} selected={selectedTab} onSelect={setSelectedTab}>
-          <Box padding="400">
+        <div className="p-4">
+          <Tabs
+            tabs={tabs}
+            activeTab={activeTab}
+            setActiveTab={setActiveTab}
+            containeClass="flex gap-2 mb-4"
+          />
+          <div className="mt-4">
             {tabs.map((tab) =>
-              tab.key === selectedTab ? (
-                <tab.component key={tab.key} product={draftProduct} />
+              tab.value === activeTab ? (
+                <tab.component key={tab.value} product={draftProduct} />
               ) : null,
             )}
-          </Box>
-        </Tabs>
+          </div>
+        </div>
       </Card>
     </BlockStack>
   );

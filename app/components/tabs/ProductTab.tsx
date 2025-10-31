@@ -25,7 +25,7 @@ export function ProductTab({ product }: any) {
   const [brand, setBrand] = useState(product.brand);
 
   const [isChecked, setIsChecked] = useState({
-    stockMonitoring: product.monitoring["stockMonitoring"],
+    stockMonitoring: product.stockMonitoring,
     priceMonitoring: product.priceMonitoring,
     autoOrder: product.autoOrder,
   });
@@ -163,7 +163,7 @@ export function ProductTab({ product }: any) {
                 onChange={() =>
                   setIsChecked({
                     ...isChecked,
-                    stockMonitoring: !isChecked.stockMonitoring,
+                    stockMonitoring: !isChecked?.stockMonitoring,
                   })
                 }
                 labelDirection="right"

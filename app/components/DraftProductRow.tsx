@@ -5,7 +5,6 @@ import {
   Button,
   Icon,
   Collapsible,
-  Tabs,
   InlineStack,
   BlockStack,
   Box,
@@ -26,6 +25,7 @@ import { ImagesTab } from "./tabs/ImagesTab";
 import { ItemSpecificationsTab } from "./tabs/ItemSpecificationsTab";
 import GlobalButton from "./ui/GlobalButton";
 import Checkbox from "./Checkbox";
+import Tabs from "./Tabs";
 
 interface DraftProductRowProps {
   product: DraftProduct;
@@ -39,43 +39,33 @@ export function DraftProductRow({
   onSelect,
 }: DraftProductRowProps) {
   const [expanded, setExpanded] = useState(false);
-  const [selectedTab, setSelectedTab] = useState(0);
+  const [activeTab, setActiveTab] = useState("product");
 
   const tabs = [
     {
-      key: 0,
-      id: "product",
-      content: "Product",
-      panelID: "product-panel",
+      label: "Product",
+      value: "product",
       component: ProductTab,
     },
     {
-      key: 1,
-      id: "description",
-      content: "Description",
-      panelID: "description-panel",
+      label: "Description",
+      value: "description",
       component: DescriptionTab,
     },
     {
-      key: 2,
-      id: "variants",
-      content: "Variants",
-      badge: product.variantCount.toString(),
-      panelID: "variants-panel",
+      label: "Variants",
+      value: "variants",
+      count: product.variantCount,
       component: VariantsTab,
     },
     {
-      key: 3,
-      id: "images",
-      content: "Images",
-      panelID: "images-panel",
+      label: "Images",
+      value: "images",
       component: ImagesTab,
     },
     {
-      key: 4,
-      id: "item-specifications",
-      content: "Item Specifications",
-      panelID: "item-specifications-panel",
+      label: "Item Specifications",
+      value: "item-specifications",
       component: ItemSpecificationsTab,
     },
   ];
@@ -193,15 +183,21 @@ export function DraftProductRow({
       >
         <div style={{ marginTop: "16px" }}>
           <Card>
-            <Tabs tabs={tabs} selected={selectedTab} onSelect={setSelectedTab}>
-              <Box padding="400">
+            <div className="p-4">
+              <Tabs
+                tabs={tabs}
+                activeTab={activeTab}
+                setActiveTab={setActiveTab}
+                containeClass="flex gap-2 mb-4"
+              />
+              <div className="mt-4">
                 {tabs.map((tab) =>
-                  tab.key === selectedTab ? (
-                    <tab.component key={tab.key} product={product} />
+                  tab.value === activeTab ? (
+                    <tab.component key={tab.value} product={product} />
                   ) : null,
                 )}
-              </Box>
-            </Tabs>
+              </div>
+            </div>
           </Card>
 
           {/* Action Buttons in Expanded State */}

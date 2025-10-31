@@ -76,7 +76,7 @@ export function ProtectedRoute({
     const loginUrl = `${PLATFORM_URL}/login?shopify_redirect=${encodeURIComponent(shopifyRedirectUrl)}`;
 
     // Open in new tab
-    window.open(loginUrl);
+    window.open(loginUrl, "_blank");
   };
 
   // Show loading state while checking token

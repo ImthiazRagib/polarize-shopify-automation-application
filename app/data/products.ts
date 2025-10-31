@@ -205,6 +205,9 @@ export const dummyProducts = [
 ];
 
 export const tableStyles = `
+.Polaris-DataTable__Navigation{
+  display: none !important;  
+}
     .Polaris-DataTable__Table {
       table-layout: auto !important;
       width: 100% !important;

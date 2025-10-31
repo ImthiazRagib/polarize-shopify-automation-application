@@ -3,7 +3,7 @@ interface Props {
     label: string;
     value: string;
     count?: number;
-    component: React.FC;
+    component: React.ComponentType<any>;
   }[];
   activeTab: string;
   setActiveTab: (tab: string) => void;

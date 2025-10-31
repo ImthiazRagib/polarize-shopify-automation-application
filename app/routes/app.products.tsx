@@ -667,85 +667,91 @@ export default function Products() {
     <ProtectedRoute>
       <style dangerouslySetInnerHTML={{ __html: tableStyles }} />
       <Page fullWidth>
-        {/* Header */}
-        <InlineStack align="space-between" blockAlign="center">
-          {products?.data?.list && (
-            <Text as="h1" variant="headingLg">
-              Products ({products?.data?.list?.length})
-            </Text>
+        <div className="flex flex-col gap-5">
+          {/* Header */}
+          <InlineStack align="space-between" blockAlign="center">
+            {products?.data?.list && (
+              <Text as="h1" variant="headingLg">
+                Products ({products?.data?.list?.length})
+              </Text>
+            )}
+          </InlineStack>
+
+          <div className="max-w-2xs">
+            <TextField
+              label=""
+              value={filters.search}
+              onChange={handleSearchChange}
+              placeholder="Search products..."
+              prefix={<Icon source={SearchIcon} />}
+              clearButton
+              onClearButtonClick={() => handleSearchChange("")}
+              autoComplete="off"
+              size="medium"
+            />
+          </div>
+
+          {/* Error Message */}
+          {error && (
+            <Banner tone="critical" onDismiss={() => setError(null)}>
+              <p>{error}</p>
+            </Banner>
           )}
 
-          <TextField
-            label=""
-            value={filters.search}
-            onChange={handleSearchChange}
-            placeholder="Search products..."
-            prefix={<Icon source={SearchIcon} />}
-            clearButton
-            onClearButtonClick={() => handleSearchChange("")}
-            autoComplete="off"
-          />
-        </InlineStack>
+          {/* Table */}
 
-        {/* Error Message */}
-        {error && (
-          <Banner tone="critical" onDismiss={() => setError(null)}>
-            <p>{error}</p>
-          </Banner>
-        )}
-
-        {/* Table */}
-
-        {!isLoading ? (
-          <DataTable
-            columnContentTypes={[
-              "text", // Name
-              "text", // Uploaded
-              "numeric", // Available
-              "numeric", // On Hold
-              "numeric", // Out of Stock
-              "numeric", // Total Variations
-              "text", // Price
-              "text", // Profit
-              "text", // Item ID
-              "numeric", // Sold
-              "numeric", // Days Without Sale
-              "text", // ASIN
-              "text", // Tags
-            ]}
-            headings={[
-              "Name",
-              "Uploaded",
-              "Available",
-              "On Hold",
-              "Out of Stock",
-              "Total Variations",
-              "Price",
-              "Profit",
-              "Item ID",
-              "Sold",
-              "Days Without Sale",
-              "ASIN",
-              "Tags",
-            ]}
-            rows={rows}
-            hoverable
-            fixedFirstColumns={2}
-            pagination={{
-              hasNext: products?.data?.totalPages > filters.page ? true : false,
-              onNext: () => {
-                handlePageChange("next");
-              },
-              onPrevious: () => {
-                handlePageChange("previous");
-              },
-            }}
-          />
-        ) : (
-          <div className="flex w-full justify-center items-center">
-            <Spinner size="large" />
-          </div>
-        )}
+          {!isLoading ? (
+            <DataTable
+              columnContentTypes={[
+                "text", // Name
+                "text", // Uploaded
+                "numeric", // Available
+                "numeric", // On Hold
+                "numeric", // Out of Stock
+                "numeric", // Total Variations
+                "text", // Price
+                "text", // Profit
+                "text", // Item ID
+                "numeric", // Sold
+                "numeric", // Days Without Sale
+                "text", // ASIN
+                "text", // Tags
+              ]}
+              headings={[
+                "Name",
+                "Uploaded",
+                "Available",
+                "On Hold",
+                "Out of Stock",
+                "Total Variations",
+                "Price",
+                "Profit",
+                "Item ID",
+                "Sold",
+                "Days Without Sale",
+                "ASIN",
+                "Tags",
+              ]}
+              rows={rows}
+              hoverable
+              fixedFirstColumns={2}
+              pagination={{
+                hasNext:
+                  products?.data?.totalPages > filters.page ? true : false,
+                onNext: () => {
+                  handlePageChange("next");
+                },
+                onPrevious: () => {
+                  handlePageChange("previous");
+                },
+              }}
+            />
+          ) : (
+            <div className="flex w-full justify-center items-center">
+              <Spinner size="large" />
+            </div>
+          )}
+        </div>
       </Page>
     </ProtectedRoute>
   );
