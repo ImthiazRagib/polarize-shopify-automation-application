@@ -14,13 +14,20 @@ import {
   Pagination,
   Icon,
 } from "@shopify/polaris";
-import { SearchIcon } from "@shopify/polaris-icons";
+import {
+  DeleteIcon,
+  MenuVerticalIcon,
+  SearchIcon,
+} from "@shopify/polaris-icons";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { ProtectedRoute } from "app/components/auth";
 import { getProducts, type ProductsResponse } from "app/services/products.api";
 import type { HeadersFunction } from "react-router";
 import { useRouteError } from "react-router";
 import Image from "app/components/Image";
+import { truncateString } from "app/utils/helper";
+import moment from "moment";
+import { NoteAddIcon } from "@shopify/polaris-icons";
 
 export default function Products() {
   const [isLoading, setIsLoading] = useState<boolean>(false);
@@ -86,18 +93,33 @@ export default function Products() {
   // Convert products to table rows
   const rows =
     products?.data?.list?.map((product) => [
-      <div
-        key={product._id}
-        style={{ display: "flex", alignItems: "center", gap: "8px" }}
-      >
+      <div key={product._id} className="flex gap-2 items-center">
         <Image src={product.mainImage?.url} title={product.title} />
 
-        <Text as="span" fontWeight="semibold">
-          {product.title}
-        </Text>
+        <span className="flex font-bold">
+          {truncateString(product.title, 50)}
+        </span>
       </div>,
-      product.vendor || "—",
-      product.productType || "—",
+      <div key={product._id} className="flex gap-2 items-center align-middle">
+        {moment("2025-10-21").format("MMM DD, YYYY")}
+      </div>,
+      <div key={product._id} className="flex gap-2">
+        <div>
+          <NoteAddIcon className="w-5 h-5" />
+        </div>
+        <div>
+          <DeleteIcon className="w-5 h-5" />
+        </div>
+        <div>
+          <MenuVerticalIcon className="w-5 h-5" />
+        </div>
+      </div>,
+      <div key={product._id}>
+        <span className="bg-[#b4fed2] px-2 py-1 rounded-md ">1</span>
+      </div>,
+      <div key={product._id}>
+        <div>Buy: </div>
+      </div>,
       product.status ? (
         <Badge tone={product.status === "ACTIVE" ? "success" : "info"}>
           {product.status}
@@ -197,19 +219,23 @@ export default function Products() {
                   "text",
                   "text",
                   "text",
+                  "text",
                   "numeric",
                   "text",
                 ]}
                 headings={[
                   "Product",
-                  "Vendor",
-                  "Type",
+                  "Uploaded",
+                  "Actions",
+                  "Availability",
+                  "Price",
                   "Status",
                   "Price",
                   "Published",
                 ]}
                 rows={rows}
                 hoverable
+                fixedFirstColumns={2}
               />
             </Card>
           )}

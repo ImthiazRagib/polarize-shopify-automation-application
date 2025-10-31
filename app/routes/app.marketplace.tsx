@@ -7,7 +7,7 @@ import { useRouteError } from "react-router";
 export default function MarketPlace() {
   return (
     <ProtectedRoute>
-      <Page fullWidth title="Market Place">
+      <Page fullWidth title="Marketplace">
         <div className="flex justify-center items-center p-4 rounded-md">
           <div className="text-3xl">Coming Soon</div>
         </div>

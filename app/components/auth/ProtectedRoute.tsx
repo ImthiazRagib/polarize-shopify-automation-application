@@ -24,7 +24,10 @@ interface OutletContext {
   };
 }
 
-export function ProtectedRoute({ children, shop: shopProp }: ProtectedRouteProps) {
+export function ProtectedRoute({
+  children,
+  shop: shopProp,
+}: ProtectedRouteProps) {
   const outletContext = useOutletContext<OutletContext>();
   const shop = shopProp || outletContext?.shop;
 
@@ -34,7 +37,7 @@ export function ProtectedRoute({ children, shop: shopProp }: ProtectedRouteProps
 
   if (!shop) {
     throw new Error(
-      "ProtectedRoute requires shop data. Make sure parent route passes shop via outlet context."
+      "ProtectedRoute requires shop data. Make sure parent route passes shop via outlet context.",
     );
   }
 
@@ -67,13 +70,13 @@ export function ProtectedRoute({ children, shop: shopProp }: ProtectedRouteProps
     // Get clean Shopify admin URL for redirect (not Cloudflare URL)
     const shopifyRedirectUrl = getShopifyRedirectUrl(
       shop.myshopifyDomain,
-      "app"
+      "app",
     );
 
     const loginUrl = `${PLATFORM_URL}/login?shopify_redirect=${encodeURIComponent(shopifyRedirectUrl)}`;
 
     // Open in new tab
-    window.open(loginUrl, "_blank");
+    window.open(loginUrl);
   };
 
   // Show loading state while checking token

@@ -3,6 +3,7 @@
 ## Overview
 
 This application uses a dual-authentication system:
+
 1. **Shopify OAuth** - Required for embedded app access
 2. **QuickDropX Token** - Required for accessing protected content and API
 
@@ -90,6 +91,7 @@ export default function MyPage() {
 ### Standard Loader
 
 Every protected route must:
+
 1. Authenticate with Shopify
 2. Return shop data
 
@@ -109,6 +111,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 ### Why Return Shop Data?
 
 The `ProtectedRoute` component needs shop information to:
+
 1. Generate clean Shopify admin redirect URLs
 2. Pass correct shop domain to QuickDropX login
 3. Maintain context when user returns from login
@@ -145,6 +148,7 @@ export default function Products() {
 ```
 
 **Features:**
+
 - Full API integration with pagination
 - Search with debouncing
 - Loading and error states
@@ -167,6 +171,7 @@ export default function DraftsPage() {
 ```
 
 **Features:**
+
 - Draft product management
 - Selection and pagination
 - Mock data (will be API integrated)
@@ -179,7 +184,7 @@ export default function MarketPlace() {
 
   return (
     <ProtectedRoute shop={shop}>
-      <Page title="Market Place">
+      <Page title="Marketplace">
         <div className="text-3xl">Coming Soon</div>
       </Page>
     </ProtectedRoute>
@@ -274,10 +279,7 @@ useEffect(() => {
 
 ```typescript
 const handleLoginClick = () => {
-  const shopifyRedirectUrl = getShopifyRedirectUrl(
-    shop.myshopifyDomain,
-    "app"
-  );
+  const shopifyRedirectUrl = getShopifyRedirectUrl(shop.myshopifyDomain, "app");
 
   const loginUrl = `${PLATFORM_URL}/login?shopify_redirect=${encodeURIComponent(shopifyRedirectUrl)}`;
 
@@ -318,10 +320,10 @@ Instead of using `window.location.href` (which may contain Cloudflare/proxy URLs
 
 ```typescript
 // ❌ Bad: window.location.href
-"https://cloudflare-proxy-xyz.workers.dev/...?shop=..."
+"https://cloudflare-proxy-xyz.workers.dev/...?shop=...";
 
 // ✅ Good: Constructed URL
-"https://admin.shopify.com/store/myshop/apps/myapp/app"
+"https://admin.shopify.com/store/myshop/apps/myapp/app";
 ```
 
 ### Helper Function
@@ -330,7 +332,7 @@ Instead of using `window.location.href` (which may contain Cloudflare/proxy URLs
 // app/utils/getShopifyRedirectUrl.ts
 export function getShopifyRedirectUrl(
   shopDomain: string,
-  appPath: string = "app"
+  appPath: string = "app",
 ): string {
   const shopName = shopDomain.replace(".myshopify.com", "");
   const appHandle = SHOPIFY_APP || "quickdropx-frontend";
@@ -382,7 +384,7 @@ apiClient.interceptors.response.use(
       window.location.href = redirectUrl;
     }
     return Promise.reject(error);
-  }
+  },
 );
 ```
 
@@ -492,9 +494,9 @@ setSearchParams(searchParams, { replace: true });
 cookie.set("access_token", token, {
   path: "/",
   expires: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-  secure: true,      // HTTPS only
-  sameSite: "none",  // Cross-domain
-  httpOnly: false,   // Accessible to JavaScript
+  secure: true, // HTTPS only
+  sameSite: "none", // Cross-domain
+  httpOnly: false, // Accessible to JavaScript
 });
 ```
 
@@ -529,6 +531,7 @@ cookie.set("access_token", token, {
 **Cause:** Loader doesn't return shop data
 
 **Solution:**
+
 ```typescript
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { session } = await authenticate.admin(request);
@@ -541,6 +544,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 **Cause:** ProtectedRoute not used or shop prop missing
 
 **Solution:**
+
 ```typescript
 <ProtectedRoute shop={shop}>
   {/* content */}
@@ -558,6 +562,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 **Cause:** Using window.location.href instead of clean URL
 
 **Solution:**
+
 ```typescript
 const shopifyRedirectUrl = getShopifyRedirectUrl(shop.myshopifyDomain, "app");
 ```

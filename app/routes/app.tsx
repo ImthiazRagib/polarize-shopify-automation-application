@@ -28,7 +28,7 @@ export default function App() {
       <PolarisProvider i18n={enTranslations}>
         <s-app-nav>
           <s-link href="/app">Dashboard</s-link>
-          <s-link href="/app/marketplace">Market Place</s-link>
+          <s-link href="/app/marketplace">Marketplace</s-link>
           <s-link href="/app/products">Products</s-link>
           <s-link href="/app/drafts">Drafts</s-link>
           <s-link href="/app/shop">Shopify App</s-link>
