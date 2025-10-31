@@ -282,6 +282,7 @@ export const headers: HeadersFunction = (headersArgs) => {
 // ====================================================================
 
 import {
+  Banner,
   BlockStack,
   Button,
   DataTable,
@@ -309,11 +310,12 @@ import { truncateString } from "app/utils/helper";
 import { useCallback, useEffect, useState } from "react";
 import type { HeadersFunction } from "react-router";
 import { useRouteError } from "react-router";
+import moment from "moment";
 
 export default function Products() {
   const [isLoading, setIsLoading] = useState<boolean>(false);
-  // const [error, setError] = useState<string | null>(null);
-  // const [products, setProducts] = useState<ProductsResponse | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [rows, setRows] = useState<any>([]);
   const [products, setProducts] = useState<any>(null);
   const [filters, setFilters] = useState({
     page: 1,
@@ -323,58 +325,6 @@ export default function Products() {
     sortOrder: -1 as -1 | 1,
   });
   const [debouncedSearch, setDebouncedSearch] = useState<string>("");
-
-  // Debounce search input
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebouncedSearch(filters.search);
-    }, 500);
-    return () => clearTimeout(timer);
-  }, [filters.search]);
-
-  // Fetch products when filters change
-  const loadProducts = useCallback(async () => {
-    setIsLoading(true);
-    // setError(null);
-
-    try {
-      const response = await getProducts({
-        ...filters,
-        search: debouncedSearch || undefined,
-      });
-      setProducts(response);
-    } catch (err: unknown) {
-      console.error("Failed to fetch products:", err);
-      // setError(
-      //   err instanceof Error
-      //     ? err.message
-      //     : "Failed to load products. Please try again.",
-      // );
-      setProducts(null);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [filters.page, debouncedSearch]);
-
-  useEffect(() => {
-    loadProducts();
-  }, [loadProducts]);
-
-  // Handlers
-  const handleSearchChange = (value: string) => {
-    setFilters((prev) => ({ ...prev, search: value, page: 1 }));
-  };
-
-  const handlePageChange = (direction: "previous" | "next") => {
-    setFilters((prev) => ({
-      ...prev,
-      page: direction === "next" ? prev.page + 1 : prev.page - 1,
-    }));
-  };
-
-  const [selectedProduct, setSelectedProduct] = useState<
-    (typeof dummyProducts)[0] | null
-  >(null);
 
   // State for managing note popovers and note values
   const [notePopovers, setNotePopovers] = useState<{ [key: number]: boolean }>(
@@ -390,42 +340,50 @@ export default function Products() {
     ),
   );
 
+  const [selectedProduct, setSelectedProduct] = useState<
+    (typeof dummyProducts)[0] | null
+  >(null);
+
   // Toggle note popover
-  const toggleNotePopover = (productId: number) => {
+  const toggleNotePopover = useCallback((productId: number) => {
     setNotePopovers((prev) => ({
       ...prev,
       [productId]: !prev[productId],
     }));
-  };
+  }, []);
 
   // Handle note change
-  const handleNoteChange = (productId: number, value: string) => {
+  const handleNoteChange = useCallback((productId: number, value: string) => {
     setNotes((prev) => ({
       ...prev,
       [productId]: value,
     }));
-  };
+  }, []);
 
   // Handle note save
-  const handleNoteSave = (productId: number) => {
-    console.log(`Saving note for product ${productId}: ${notes[productId]}`);
-    toggleNotePopover(productId);
-  };
+  const handleNoteSave = useCallback((productId: number) => {
+    console.log(`Saving note for product ${productId}`);
+    setNotePopovers((prev) => ({
+      ...prev,
+      [productId]: false,
+    }));
+  }, []);
 
   // Helper function to render status badges
-  const renderStatusBadge = (value: number, color: string) => {
+  const renderStatusBadge = useCallback((value: number, color: string) => {
     return (
       <span
-        className={`inline-flex items-center justify-center w-6 h-6 rounded-md bg-[${color}] text-sm font-medium`}
+        style={{ backgroundColor: color }}
+        className="inline-flex items-center justify-center w-6 h-6 rounded-md text-sm font-medium"
       >
         {value}
       </span>
     );
-  };
+  }, []);
 
   // Helper function to render ID with copy icon
-  const renderIdWithCopy = (id: string, type: "buy" | "sell") => {
-    const displayId = id.length > 13 ? `${id.substring(0, 13)}...` : id;
+  const renderIdWithCopy = useCallback((id: string, type: "buy" | "sell") => {
+    if (!id) return null;
     const color = type === "buy" ? "text-blue-600" : "text-green-600";
 
     return (
@@ -433,158 +391,262 @@ export default function Products() {
         <span className={`text-xs ${color}`}>
           {type === "buy" ? "Buy: " : "Sell: "}
         </span>
-        <span className={`text-xs ${color} font-medium`}>{displayId}</span>
+        <span className={`text-xs ${color} font-medium`}>{id}</span>
       </div>
     );
+  }, []);
+
+  // Debounce search input
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(filters.search);
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [filters.search]);
+
+  // Fetch products when filters change
+  const loadProducts = useCallback(async () => {
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      const response = await getProducts({
+        ...filters,
+        search: debouncedSearch || undefined,
+      });
+      setProducts(response);
+    } catch (err: unknown) {
+      console.error("Failed to fetch products:", err);
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Failed to load products. Please try again.",
+      );
+      setProducts(null);
+      setRows([]);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [filters.page, debouncedSearch]);
+
+  useEffect(() => {
+    loadProducts();
+  }, [loadProducts]);
+
+  useEffect(() => {
+    if (products?.data?.list?.length) {
+      setRows(
+        products?.data?.list?.map((product: any) => [
+          // Name with image and tooltip
+          <div
+            key={`name-${product._id}`}
+            className="flex items-center gap-3 cursor-pointer"
+            onClick={() => setSelectedProduct(product)}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                setSelectedProduct(product);
+              }
+            }}
+          >
+            <Image src={product?.mainImage?.url} />
+            <Tooltip
+              content={product?.originalTitle || product?.title || ""}
+              dismissOnMouseOut
+            >
+              <span className="text-sm cursor-pointer font-bold hover:underline">
+                {truncateString(
+                  product?.originalTitle || product?.title || "",
+                  45,
+                )}
+              </span>
+            </Tooltip>
+          </div>,
+
+          // Uploaded date with clipboard popover and menu icon
+          <div
+            key={`uploaded-${product._id}`}
+            className="flex items-center gap-2"
+          >
+            <span className="text-sm">
+              {moment(product.updatedAt).format("DD MMM YYYY") || "—"}
+            </span>
+            <Popover
+              active={notePopovers[product._id] || false}
+              activator={
+                <button
+                  onClick={() => toggleNotePopover(product._id)}
+                  className="cursor-pointer"
+                  type="button"
+                >
+                  <Icon source={ClipboardIcon} />
+                </button>
+              }
+              onClose={() => toggleNotePopover(product._id)}
+            >
+              <div className="p-4 w-64">
+                <BlockStack gap="300">
+                  <Text as="h3" variant="headingSm" fontWeight="semibold">
+                    Note
+                  </Text>
+                  <TextField
+                    label=""
+                    value={notes[product._id] || ""}
+                    onChange={(value) => handleNoteChange(product._id, value)}
+                    multiline={3}
+                    autoComplete="off"
+                  />
+                  <Button onClick={() => handleNoteSave(product._id)}>
+                    Save
+                  </Button>
+                </BlockStack>
+              </div>
+            </Popover>
+            <Icon source={MenuVerticalIcon} />
+          </div>,
+
+          // Available
+          <div
+            key={`available-${product._id}`}
+            className="flex items-center justify-center"
+          >
+            {renderStatusBadge(
+              product?.productCount?.available || 0,
+              "#b4fed2",
+            )}
+          </div>,
+
+          // On Hold
+          <div
+            key={`onhold-${product._id}`}
+            className="flex items-center justify-center"
+          >
+            {renderStatusBadge(product?.productCount?.onHold || 0, "#ffd79d")}
+          </div>,
+
+          // Out of Stock
+          <div
+            key={`outofstock-${product._id}`}
+            className="flex items-center justify-center"
+          >
+            {renderStatusBadge(
+              product?.productCount?.outOfStock || 0,
+              "#ffc2cc",
+            )}
+          </div>,
+
+          // Total Variations
+          <span
+            key={`variations-${product._id}`}
+            className="text-sm flex items-center justify-center"
+          >
+            {product?.totalVariants || 0}
+          </span>,
+
+          // Price (Buy/Sell)
+          <BlockStack key={`price-${product._id}`} gap="100">
+            <Text as="span" variant="bodySm">
+              Buy: €{product?.buyMinPrice || 0} - €{product?.buyMaxPrice || 0}
+            </Text>
+            <Text as="span" variant="bodySm">
+              Sell: €{product?.sellMinPrice || 0} - €
+              {product?.sellMAXPrice || 0}
+            </Text>
+          </BlockStack>,
+
+          // Profit
+          <span
+            key={`profit-${product._id}`}
+            className="text-sm flex items-center justify-center"
+          >
+            €{product?.minProfit || "—"} - €{product?.maxProfit || "—"}
+          </span>,
+
+          // Item ID (Buy/Sell)
+          <BlockStack key={`itemid-${product._id}`} gap="100">
+            {renderIdWithCopy(product?.productItemId, "buy")}
+            {renderIdWithCopy(product?.published?.itemId, "sell")}
+          </BlockStack>,
+
+          // Sold
+          <span
+            key={`sold-${product._id}`}
+            className="text-sm flex items-center justify-center"
+          >
+            {product?.published?.quantity?.sold || 0}
+          </span>,
+
+          // Days Without Sale
+          <span
+            key={`nosale-${product._id}`}
+            className="text-sm flex items-center justify-center"
+          >
+            {product?.daysWithoutSale || 0}
+          </span>,
+
+          // ASIN
+          <span
+            key={`asin-${product._id}`}
+            className="text-sm flex items-center justify-center"
+          >
+            {product?.asin || "—"}
+          </span>,
+
+          // Tags
+          <div
+            key={`tags-${product._id}`}
+            className="flex gap-1 items-center justify-center"
+          >
+            {product?.details?.tags?.[0] && (
+              <span className="px-2 py-1 text-xs bg-primary/40 rounded-md">
+                {product.details.tags[0]}
+              </span>
+            )}
+            {product?.details?.tags && product.details.tags.length > 1 && (
+              <Tooltip
+                content={
+                  <div className="flex flex-col gap-1">
+                    {product.details.tags
+                      .slice(1)
+                      .map((tag: string, index: number) => (
+                        <div key={index}>{tag}</div>
+                      ))}
+                  </div>
+                }
+                dismissOnMouseOut
+              >
+                <span className="px-2 py-1 text-xs bg-primary/40 rounded-md cursor-pointer">
+                  {`+${product.details.tags.length - 1}`}
+                </span>
+              </Tooltip>
+            )}
+          </div>,
+        ]),
+      );
+    }
+  }, [
+    products,
+    handleNoteChange,
+    handleNoteSave,
+    notePopovers,
+    notes,
+    renderIdWithCopy,
+    renderStatusBadge,
+    toggleNotePopover,
+  ]);
+
+  // Handlers
+  const handleSearchChange = (value: string) => {
+    setFilters((prev) => ({ ...prev, search: value, page: 1 }));
   };
 
-  // Convert products to table rows
-  const rows = products?.data?.list?.map((product) => [
-    // Name with image and tooltip
-    <div
-      key={`name-${product._id}`}
-      className="flex items-center gap-3 cursor-pointer"
-      onClick={() => setSelectedProduct(product)}
-      role="button"
-      tabIndex={0}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          setSelectedProduct(product);
-        }
-      }}
-    >
-      <img
-        src={product.image}
-        alt={product.title}
-        className="w-10 h-10 rounded object-cover"
-      />
-      <Image src={product?.mainImage?.url} />
-      <Tooltip content={product.originalTitle} dismissOnMouseOut>
-        <span className="text-sm cursor-pointer font-bold hover:underline">
-          {truncateString(product.originalTitle, 45)}
-        </span>
-      </Tooltip>
-    </div>,
-
-    // Uploaded date with clipboard popover and menu icon
-    <div key={`uploaded-${product.id}`} className="flex items-center gap-2">
-      <span className="text-sm">{product.uploaded}</span>
-      <Popover
-        active={notePopovers[product.id] || false}
-        activator={
-          <button
-            onClick={() => toggleNotePopover(product.id)}
-            className="cursor-pointer"
-            type="button"
-          >
-            <Icon source={ClipboardIcon} />
-          </button>
-        }
-        onClose={() => toggleNotePopover(product.id)}
-      >
-        <div className="p-4 w-64">
-          <BlockStack gap="300">
-            <Text as="h3" variant="headingSm" fontWeight="semibold">
-              Note
-            </Text>
-            <TextField
-              label=""
-              value={notes[product.id] || ""}
-              onChange={(value) => handleNoteChange(product.id, value)}
-              multiline={3}
-              autoComplete="off"
-            />
-            <Button onClick={() => handleNoteSave(product.id)}>Save</Button>
-          </BlockStack>
-        </div>
-      </Popover>
-      <Icon source={MenuVerticalIcon} />
-    </div>,
-
-    // Available
-    <div key={`available-${product.id}`}>
-      {renderStatusBadge(product.available, "#b4fed2")}
-    </div>,
-
-    // On Hold
-    <div key={`onhold-${product.id}`}>
-      {renderStatusBadge(product.onHold, "#ffd79d")}
-    </div>,
-
-    // Out of Stock
-    <div key={`outofstock-${product.id}`}>
-      {renderStatusBadge(product.outOfStock, "#ffc2cc")}
-    </div>,
-
-    // Total Variations
-    <span key={`variations-${product.id}`} className=" text-sm ">
-      {product.totalVariations}
-    </span>,
-
-    // Out of Stock Days
-    // <span key={`days-${product.id}`} className="text-sm text-center">
-    //   {product.outOfStockDays}
-    // </span>,
-
-    // Price (Buy/Sell)
-    <BlockStack key={`price-${product.id}`} gap="100">
-      <Text as="span" variant="bodySm">
-        Buy: {product.buyPrice}
-      </Text>
-      <Text as="span" variant="bodySm">
-        Sell: {product.sellPrice}
-      </Text>
-    </BlockStack>,
-
-    // Profit
-    <span key={`profit-${product.id}`} className="text-sm">
-      {product.profit}
-    </span>,
-
-    // Item ID (Buy/Sell)
-    <BlockStack key={`itemid-${product.id}`} gap="100">
-      {renderIdWithCopy(product.buyItemId, "buy")}
-      {renderIdWithCopy(product.sellItemId, "sell")}
-    </BlockStack>,
-
-    // Sold
-    <span key={`sold-${product.id}`} className="text-sm text-center">
-      {product.sold}
-    </span>,
-
-    // Days Without Sale
-    <span key={`nosale-${product.id}`} className="text-sm text-center">
-      {product.daysWithoutSale}
-    </span>,
-
-    // ASIN
-    <span key={`asin-${product.id}`} className="text-sm text-center">
-      {product.asin}
-    </span>,
-
-    // Tags
-    <div key={`tags-${product.id}`} className="flex gap-1 ">
-      <span className="px-2 py-1 text-xs bg-primary/40 rounded-md">
-        {product.tags[0]}
-      </span>
-      {product.tags.length > 1 && (
-        <Tooltip
-          content={
-            <div className="flex flex-col gap-1">
-              {product.tags.slice(1).map((tag, index) => (
-                <div key={index}>{tag}</div>
-              ))}
-            </div>
-          }
-          dismissOnMouseOut
-        >
-          <span className="px-2 py-1 text-xs bg-primary/40 rounded-md cursor-pointer">
-            {`+${product.tags.length - 1}`}
-          </span>
-        </Tooltip>
-      )}
-    </div>,
-  ]);
+  const handlePageChange = (direction: "previous" | "next") => {
+    setFilters((prev) => ({
+      ...prev,
+      page: direction === "next" ? prev.page + 1 : prev.page - 1,
+    }));
+  };
 
   // If a product is selected, show the detail view
   if (selectedProduct) {
@@ -624,6 +686,13 @@ export default function Products() {
             autoComplete="off"
           />
         </InlineStack>
+
+        {/* Error Message */}
+        {error && (
+          <Banner tone="critical" onDismiss={() => setError(null)}>
+            <p>{error}</p>
+          </Banner>
+        )}
 
         {/* Table */}
 

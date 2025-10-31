@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import {
   BlockStack,
   Icon,
@@ -16,7 +17,7 @@ interface ProductTabProps {
   product: DraftProduct;
 }
 
-export function ProductTab({ product }: ProductTabProps) {
+export function ProductTab({ product }: any) {
   const [title, setTitle] = useState(product.title);
   // const [collections, setCollections] = useState<string[]>(product.collections);
   const [tags, setTags] = useState<string[]>(product.tags);
@@ -24,7 +25,7 @@ export function ProductTab({ product }: ProductTabProps) {
   const [brand, setBrand] = useState(product.brand);
 
   const [isChecked, setIsChecked] = useState({
-    stockMonitoring: product.stockMonitoring,
+    stockMonitoring: product.monitoring["stockMonitoring"],
     priceMonitoring: product.priceMonitoring,
     autoOrder: product.autoOrder,
   });
