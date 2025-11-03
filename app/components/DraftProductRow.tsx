@@ -67,8 +67,9 @@ export function DraftProductRow({
       )?.value || "",
     stockMonitoring: product.monitoring?.includes("STOCK_MONITORING") || false,
     priceMonitoring: product.monitoring?.includes("PRICE_MONITORING") || false,
-    autoOrder: true,
-    description: product?.details?.description?.content || product.description || "",
+    autoOrder: product.monitoring?.includes("AUTO_ORDER") || false,
+    description:
+      product?.details?.description?.content || product.description || "",
     variants: product.variants || [],
     images: product.images || [],
     itemSpecifications: product?.details?.specification || [],
@@ -199,7 +200,9 @@ export function DraftProductRow({
           <Button
             icon={ExternalIcon}
             variant="plain"
-            onClick={() => window.open(mappedProduct.sourceProductUrl, "_blank")}
+            onClick={() =>
+              window.open(mappedProduct.sourceProductUrl, "_blank")
+            }
           />
           <Button icon={MenuHorizontalIcon} variant="plain" />
           {!expanded && (

@@ -1,5 +1,6 @@
-import { Modal, Text, BlockStack, Button, Icon } from "@shopify/polaris";
+import { BlockStack, Icon, Modal, Text } from "@shopify/polaris";
 import { LockIcon } from "@shopify/polaris-icons";
+import { PLATFORM_URL } from "app/utils/constants";
 
 interface LoginModalProps {
   isOpen: boolean;
@@ -37,18 +38,16 @@ export function LoginModal({ isOpen, onLoginClick }: LoginModalProps) {
                   dashboard and manage your products.
                 </Text>
               </BlockStack>
-              <Button
-                variant="primary"
-                size="large"
+              <button
                 onClick={onLoginClick}
-                fullWidth
+                className="w-full bg-primary text-white py-2 rounded-md font-bold"
               >
                 Login with QuickDropX
-              </Button>
+              </button>
               <Text as="p" variant="bodySm" tone="subdued" alignment="center">
                 Don&apos;t have an account?{" "}
                 <a
-                  href="https://platform.quickdropx.com/register"
+                  href={`${PLATFORM_URL}/signup`}
                   target="_blank"
                   rel="noopener noreferrer"
                   style={{ color: "var(--p-color-text-link)" }}
