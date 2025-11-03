@@ -32,6 +32,8 @@ import { useCallback, useEffect, useState } from "react";
 import type { HeadersFunction } from "react-router";
 import { useRouteError } from "react-router";
 import moment from "moment";
+import { PRODUCTS_QUICK_EDIT } from "app/api/ApiEndpoints";
+import { PLATFORM_URL } from "app/utils/constants";
 
 export default function Products() {
   const [isLoading, setIsLoading] = useState<boolean>(false);
@@ -120,13 +122,17 @@ export default function Products() {
 
   // Handle edit action
   const handleEdit = useCallback((product: any) => {
-    console.log("Edit product:", product);
-    setSelectedProduct(product);
-    // Close the menu
-    setActionMenuPopovers((prev) => ({
-      ...prev,
-      [product._id]: false,
-    }));
+    window.open(
+      `${PLATFORM_URL}${PRODUCTS_QUICK_EDIT}?productId=${product._id}`,
+      "_blank",
+      "noopener,noreferrer",
+    );
+    // setSelectedProduct(product);
+    // // Close the menu
+    // setActionMenuPopovers((prev) => ({
+    //   ...prev,
+    //   [product._id]: false,
+    // }));
   }, []);
 
   // Handle delete action
