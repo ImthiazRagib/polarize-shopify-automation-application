@@ -1,4 +1,8 @@
-import { PRODUCTS, PRODUCTS_NOTES } from "app/api/ApiEndpoints";
+import {
+  PRODUCTS,
+  PRODUCTS_NOTES,
+  PRODUCTS_DRAFTS,
+} from "app/api/ApiEndpoints";
 import { ProductsQueryParams, ProductsResponse } from "app/types/products";
 import apiClient from "app/utils/apiClient";
 
@@ -34,6 +38,26 @@ export const updateProductNote = async (
     return response.data;
   } catch (error) {
     console.error("Failed to update product note:", error);
+    throw error;
+  }
+};
+
+/**
+ * Get draft products with pagination
+ */
+export const getDraftProducts = async (
+  params: ProductsQueryParams = {},
+): Promise<ProductsResponse> => {
+  try {
+    const response = await apiClient.get<ProductsResponse>(PRODUCTS_DRAFTS, {
+      params: {
+        ...params,
+        status: "draft",
+      },
+    });
+    return response.data;
+  } catch (error) {
+    console.error("Failed to fetch draft products:", error);
     throw error;
   }
 };

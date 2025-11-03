@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { useState } from "react";
 import {
   // Checkbox,
@@ -28,7 +29,7 @@ import Checkbox from "./Checkbox";
 import Tabs from "./Tabs";
 
 interface DraftProductRowProps {
-  product: DraftProduct;
+  product: any; // API data structure
   selected: boolean;
   onSelect: (id: string) => void;
 }
@@ -40,6 +41,38 @@ export function DraftProductRow({
 }: DraftProductRowProps) {
   const [expanded, setExpanded] = useState(false);
   const [activeTab, setActiveTab] = useState("product");
+
+  // Map API data to DraftProduct format for tabs
+  const mappedProduct: DraftProduct = {
+    id: product._id || product.id || "",
+    title: product.originalTitle || product.title || "",
+    image: product.mainImage?.url || product.image || "",
+    destination:
+      typeof product.destination === "string"
+        ? product.destination
+        : product.store?.name || product.destination?.name || "Unknown",
+    supplier:
+      typeof product.supplier === "string"
+        ? product.supplier
+        : product.userSupplier?.name || product.supplier?.name || "Unknown",
+    variantCount: product.variantCount || product.totalVariants || 0,
+    sourceProductUrl: product.productURL || product.sourceProductUrl || "#",
+    collections: [],
+    tags: product?.details?.tags || product?.tags || [],
+    shippingMethod:
+      product.businessPolicy?.shippingMethod || "Cheapest With Tracking",
+    brand:
+      product?.details?.specification?.find(
+        (spec: any) => spec.name === "Marchio" || spec.name === "Brand",
+      )?.value || "",
+    stockMonitoring: product.monitoring?.includes("STOCK_MONITORING") || false,
+    priceMonitoring: product.monitoring?.includes("PRICE_MONITORING") || false,
+    autoOrder: true,
+    description: product?.details?.description?.content || product.description || "",
+    variants: product.variants || [],
+    images: product.images || [],
+    itemSpecifications: product?.details?.specification || [],
+  };
 
   const tabs = [
     {
@@ -55,7 +88,7 @@ export function DraftProductRow({
     {
       label: "Variants",
       value: "variants",
-      count: product.variantCount,
+      count: mappedProduct.variantCount,
       component: VariantsTab,
     },
     {
@@ -82,7 +115,7 @@ export function DraftProductRow({
           <Checkbox
             // label=""
             checked={selected}
-            onChange={() => onSelect(product.id)}
+            onChange={() => onSelect(product._id || product.id)}
           />
         </div>
 
@@ -100,8 +133,8 @@ export function DraftProductRow({
         {/* Product Image */}
         <div className="w-12 h-12 shrink-0">
           <img
-            src={product.image}
-            alt={product.title}
+            src={mappedProduct.image}
+            alt={mappedProduct.title}
             style={{
               width: "100%",
               height: "100%",
@@ -115,7 +148,7 @@ export function DraftProductRow({
         <div style={{ flex: 1, minWidth: 0 }}>
           <BlockStack gap="200">
             <Text as="h3" variant="bodyMd" fontWeight="semibold">
-              {product.title}
+              {mappedProduct.title}
             </Text>
             <InlineStack gap="200" wrap={false}>
               <Text as="span" variant="bodySm" tone="subdued">
@@ -124,7 +157,7 @@ export function DraftProductRow({
               <InlineStack gap="100" align="center">
                 <Icon source={ExternalIcon} tone="base" />
                 <Text as="span" variant="bodySm">
-                  {product.destination}
+                  {mappedProduct.destination}
                 </Text>
               </InlineStack>
               <div
@@ -135,7 +168,7 @@ export function DraftProductRow({
                 }}
               />
               <Text as="span" variant="bodySm" tone="subdued">
-                Supplier: {product.supplier}
+                Supplier: {mappedProduct.supplier}
               </Text>
               <div
                 style={{
@@ -145,10 +178,10 @@ export function DraftProductRow({
                 }}
               />
               <Text as="span" variant="bodySm" tone="subdued">
-                Variants: {product.variantCount}
+                Variants: {mappedProduct.variantCount}
               </Text>
               <a
-                href={product.sourceProductUrl}
+                href={mappedProduct.sourceProductUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 style={{ color: "#2c6ecb", textDecoration: "none" }}
@@ -166,7 +199,7 @@ export function DraftProductRow({
           <Button
             icon={ExternalIcon}
             variant="plain"
-            onClick={() => window.open(product.sourceProductUrl, "_blank")}
+            onClick={() => window.open(mappedProduct.sourceProductUrl, "_blank")}
           />
           <Button icon={MenuHorizontalIcon} variant="plain" />
           {!expanded && (
@@ -178,7 +211,7 @@ export function DraftProductRow({
       {/* Collapsible Content */}
       <Collapsible
         open={expanded}
-        id={`product-${product.id}`}
+        id={`product-${product._id || product.id}`}
         transition={{ duration: "200ms", timingFunction: "ease-in-out" }}
       >
         <div style={{ marginTop: "16px" }}>
@@ -193,7 +226,7 @@ export function DraftProductRow({
               <div className="mt-4">
                 {tabs.map((tab) =>
                   tab.value === activeTab ? (
-                    <tab.component key={tab.value} product={product} />
+                    <tab.component key={tab.value} product={mappedProduct} />
                   ) : null,
                 )}
               </div>

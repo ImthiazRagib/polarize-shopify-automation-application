@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
 import {
   Page,
   Card,
@@ -10,23 +10,61 @@ import {
   Pagination,
   Select,
   Text,
+  Spinner,
+  Banner,
+  EmptyState,
 } from "@shopify/polaris";
 import { PlusCircleIcon } from "@shopify/polaris-icons";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { DraftProductRow } from "../components/DraftProductRow";
-import { dummyDraftProducts } from "../data/draftProducts";
 import { ProtectedRoute } from "app/components/auth/ProtectedRoute";
 import type { HeadersFunction } from "react-router";
 import { useRouteError } from "react-router";
+import { getDraftProducts } from "app/services/products.api";
+import type { ProductsResponse } from "app/types/products";
 
 export default function DraftsPage() {
-  const draftProducts = dummyDraftProducts;
   const [selectedProducts, setSelectedProducts] = useState<string[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState("10");
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [productsData, setProductsData] = useState<ProductsResponse | null>(
+    null,
+  );
 
-  const totalProducts = draftProducts.length;
-  const totalPages = Math.ceil(totalProducts / parseInt(itemsPerPage));
+  const draftProducts = productsData?.data?.list || [];
+  const totalProducts = productsData?.data?.total || 0;
+  const totalPages = productsData?.data?.totalPages || 1;
+
+  // Load draft products from API
+  const loadDraftProducts = useCallback(async () => {
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      const response = await getDraftProducts({
+        page: currentPage,
+        limit: parseInt(itemsPerPage),
+      });
+      setProductsData(response);
+    } catch (err: unknown) {
+      console.error("Failed to fetch draft products:", err);
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Failed to load draft products. Please try again.",
+      );
+      setProductsData(null);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [currentPage, itemsPerPage]);
+
+  // Load products when page or limit changes
+  useEffect(() => {
+    loadDraftProducts();
+  }, [loadDraftProducts]);
 
   const handleSelectProduct = (productId: string) => {
     if (selectedProducts.includes(productId)) {
@@ -44,81 +82,130 @@ export default function DraftsPage() {
     }
   };
 
+  const handleItemsPerPageChange = (value: string) => {
+    setItemsPerPage(value);
+    setCurrentPage(1); // Reset to first page when changing items per page
+  };
+
   return (
     <ProtectedRoute>
       <Page title="Drafts" fullWidth>
-      <BlockStack gap="400">
-        {/* Filter Section */}
-        <Card>
-          <InlineStack align="space-between" blockAlign="center">
-            <InlineStack gap="300" blockAlign="center">
-              <Badge tone="info">Drafts</Badge>
-              <Text as="span" variant="bodyMd" fontWeight="semibold">
-                {totalProducts}
-              </Text>
+        <BlockStack gap="400">
+          {/* Filter Section */}
+          <Card>
+            <InlineStack align="space-between" blockAlign="center">
+              <InlineStack gap="300" blockAlign="center">
+                <Badge tone="info">Drafts</Badge>
+                <Text as="span" variant="bodyMd" fontWeight="semibold">
+                  {totalProducts}
+                </Text>
+              </InlineStack>
+              <Button icon={PlusCircleIcon} variant="plain">
+                Add filter
+              </Button>
             </InlineStack>
-            <Button icon={PlusCircleIcon} variant="plain">
-              Add filter
-            </Button>
-          </InlineStack>
-        </Card>
+          </Card>
 
-        {/* Products List */}
-        <Card padding="0">
-          {draftProducts.map((product: any) => (
-            <DraftProductRow
-              key={product.id}
-              product={product}
-              selected={selectedProducts.includes(product.id)}
-              onSelect={handleSelectProduct}
-            />
-          ))}
-        </Card>
+          {/* Error Message */}
+          {error && (
+            <Banner tone="critical" onDismiss={() => setError(null)}>
+              <p>{error}</p>
+            </Banner>
+          )}
 
-        {/* Pagination */}
-        <Card>
-          <InlineStack align="space-between" blockAlign="center">
-            {/* Page Navigation */}
-            <Pagination
-              hasPrevious={currentPage > 1}
-              onPrevious={() => handlePageChange("previous")}
-              hasNext={currentPage < totalPages}
-              onNext={() => handlePageChange("next")}
-              label={
-                <InlineStack gap="200">
+          {/* Loading State */}
+          {isLoading && (
+            <Card>
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "center",
+                  alignItems: "center",
+                  padding: "48px",
+                }}
+              >
+                <BlockStack gap="200" inlineAlign="center">
+                  <Spinner size="large" />
+                  <Text as="p" variant="bodyMd" tone="subdued">
+                    Loading draft products...
+                  </Text>
+                </BlockStack>
+              </div>
+            </Card>
+          )}
+
+          {/* Empty State */}
+          {!isLoading && draftProducts.length === 0 && !error && (
+            <Card>
+              <EmptyState
+                heading="No draft products"
+                image="https://cdn.shopify.com/s/files/1/0262/4071/2726/files/emptystate-files.png"
+              >
+                <p>There are no draft products available at the moment.</p>
+              </EmptyState>
+            </Card>
+          )}
+
+          {/* Products List */}
+          {!isLoading && draftProducts.length > 0 && (
+            <Card padding="0">
+              {draftProducts.map((product: any) => (
+                <DraftProductRow
+                  key={product._id}
+                  product={product}
+                  selected={selectedProducts.includes(product._id)}
+                  onSelect={handleSelectProduct}
+                />
+              ))}
+            </Card>
+          )}
+
+          {/* Pagination */}
+          {!isLoading && draftProducts.length > 0 && (
+            <Card>
+              <InlineStack align="space-between" blockAlign="center">
+                {/* Page Navigation */}
+                <Pagination
+                  hasPrevious={currentPage > 1}
+                  onPrevious={() => handlePageChange("previous")}
+                  hasNext={currentPage < totalPages}
+                  onNext={() => handlePageChange("next")}
+                  label={
+                    <InlineStack gap="200">
+                      <Text as="span" variant="bodySm">
+                        Page {currentPage} of {totalPages}
+                      </Text>
+                    </InlineStack>
+                  }
+                />
+
+                {/* Items Per Page & Total Count */}
+                <InlineStack gap="300" blockAlign="center">
                   <Text as="span" variant="bodySm">
-                    Page {currentPage}
+                    Show
+                  </Text>
+                  <div style={{ width: "80px" }}>
+                    <Select
+                      label=""
+                      labelInline
+                      options={[
+                        { label: "10", value: "10" },
+                        { label: "20", value: "20" },
+                        { label: "50", value: "50" },
+                      ]}
+                      value={itemsPerPage}
+                      onChange={handleItemsPerPageChange}
+                    />
+                  </div>
+                  <Text as="span" variant="bodySm">
+                    Out of {totalProducts}
                   </Text>
                 </InlineStack>
-              }
-            />
-
-            {/* Items Per Page & Total Count */}
-            <InlineStack gap="300" blockAlign="center">
-              <Text as="span" variant="bodySm">
-                Show
-              </Text>
-              <div style={{ width: "80px" }}>
-                <Select
-                  label=""
-                  labelInline
-                  options={[
-                    { label: "10", value: "10" },
-                    { label: "20", value: "20" },
-                    { label: "50", value: "50" },
-                  ]}
-                  value={itemsPerPage}
-                  onChange={setItemsPerPage}
-                />
-              </div>
-              <Text as="span" variant="bodySm">
-                Out of {totalProducts}
-              </Text>
-            </InlineStack>
-          </InlineStack>
-        </Card>
-      </BlockStack>
-    </Page>
+              </InlineStack>
+            </Card>
+          )}
+        </BlockStack>
+      </Page>
     </ProtectedRoute>
   );
 }
