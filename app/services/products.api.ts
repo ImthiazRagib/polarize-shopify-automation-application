@@ -1,4 +1,4 @@
-import { PRODUCTS } from "app/api/ApiEndpoints";
+import { PRODUCTS, PRODUCTS_NOTES } from "app/api/ApiEndpoints";
 import { ProductsQueryParams, ProductsResponse } from "app/types/products";
 import apiClient from "app/utils/apiClient";
 
@@ -16,6 +16,24 @@ export const getProducts = async (
     return response.data;
   } catch (error) {
     console.error("Failed to fetch products:", error);
+    throw error;
+  }
+};
+
+/**
+ * Update product note
+ */
+export const updateProductNote = async (
+  productId: string,
+  note: string,
+): Promise<{ success: boolean; message?: string }> => {
+  try {
+    const response = await apiClient.put(`${PRODUCTS_NOTES}/${productId}`, {
+      note,
+    });
+    return response.data;
+  } catch (error) {
+    console.error("Failed to update product note:", error);
     throw error;
   }
 };

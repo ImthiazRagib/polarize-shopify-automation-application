@@ -305,7 +305,7 @@ import { ProtectedRoute } from "app/components/auth";
 import Image from "app/components/Image";
 import { ProductDetail } from "app/components/ProductDetail";
 import { dummyProducts, tableStyles } from "app/data/products";
-import { getProducts } from "app/services/products.api";
+import { getProducts, updateProductNote } from "app/services/products.api";
 import { truncateString } from "app/utils/helper";
 import { useCallback, useEffect, useState } from "react";
 import type { HeadersFunction } from "react-router";
@@ -323,29 +323,23 @@ export default function Products() {
     search: "",
     sortBy: "published.createdAt",
     sortOrder: -1 as -1 | 1,
+    expired: true,
   });
   const [debouncedSearch, setDebouncedSearch] = useState<string>("");
 
   // State for managing note popovers and note values
-  const [notePopovers, setNotePopovers] = useState<{ [key: number]: boolean }>(
+  const [notePopovers, setNotePopovers] = useState<{ [key: string]: boolean }>(
     {},
   );
-  const [notes, setNotes] = useState<{ [key: number]: string }>(
-    dummyProducts.reduce(
-      (acc, product) => {
-        acc[product.id] = product.note;
-        return acc;
-      },
-      {} as { [key: number]: string },
-    ),
-  );
+  const [notes, setNotes] = useState<{ [key: string]: string }>({});
+  const [noteSaving, setNoteSaving] = useState<{ [key: string]: boolean }>({});
 
   const [selectedProduct, setSelectedProduct] = useState<
     (typeof dummyProducts)[0] | null
   >(null);
 
   // Toggle note popover
-  const toggleNotePopover = useCallback((productId: number) => {
+  const toggleNotePopover = useCallback((productId: string) => {
     setNotePopovers((prev) => ({
       ...prev,
       [productId]: !prev[productId],
@@ -353,7 +347,7 @@ export default function Products() {
   }, []);
 
   // Handle note change
-  const handleNoteChange = useCallback((productId: number, value: string) => {
+  const handleNoteChange = useCallback((productId: string, value: string) => {
     setNotes((prev) => ({
       ...prev,
       [productId]: value,
@@ -361,13 +355,34 @@ export default function Products() {
   }, []);
 
   // Handle note save
-  const handleNoteSave = useCallback((productId: number) => {
-    console.log(`Saving note for product ${productId}`);
-    setNotePopovers((prev) => ({
-      ...prev,
-      [productId]: false,
-    }));
-  }, []);
+  const handleNoteSave = useCallback(
+    async (productId: string) => {
+      const noteValue = notes[productId] || "";
+
+      setNoteSaving((prev) => ({ ...prev, [productId]: true }));
+      setError(null);
+
+      try {
+        await updateProductNote(productId, noteValue);
+
+        // Close the popover on success
+        setNotePopovers((prev) => ({
+          ...prev,
+          [productId]: false,
+        }));
+      } catch (err: unknown) {
+        console.error("Failed to save note:", err);
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Failed to save note. Please try again.",
+        );
+      } finally {
+        setNoteSaving((prev) => ({ ...prev, [productId]: false }));
+      }
+    },
+    [notes],
+  );
 
   // Helper function to render status badges
   const renderStatusBadge = useCallback((value: number, color: string) => {
@@ -427,11 +442,25 @@ export default function Products() {
     } finally {
       setIsLoading(false);
     }
-  }, [filters.page, debouncedSearch]);
+  }, [filters, debouncedSearch]);
 
   useEffect(() => {
     loadProducts();
   }, [loadProducts]);
+
+  // Initialize notes from API response
+  useEffect(() => {
+    if (products?.data?.list?.length) {
+      const notesFromApi = products.data.list.reduce(
+        (acc: { [key: string]: string }, product: any) => {
+          acc[product._id] = product.note || "";
+          return acc;
+        },
+        {},
+      );
+      setNotes(notesFromApi);
+    }
+  }, [products]);
 
   useEffect(() => {
     if (products?.data?.list?.length) {
@@ -472,6 +501,9 @@ export default function Products() {
             <span className="text-sm">
               {moment(product.updatedAt).format("DD MMM YYYY") || "—"}
             </span>
+          </div>,
+
+          <div key={`note-${product._id}`} className="flex gap-0">
             <Popover
               active={notePopovers[product._id] || false}
               activator={
@@ -483,7 +515,14 @@ export default function Products() {
                   <Icon source={ClipboardIcon} />
                 </button>
               }
-              onClose={() => toggleNotePopover(product._id)}
+              onClose={() => {
+                // Only close when clicking outside
+                setNotePopovers((prev) => ({
+                  ...prev,
+                  [product._id]: false,
+                }));
+              }}
+              autofocusTarget="none"
             >
               <div className="p-4 w-64">
                 <BlockStack gap="300">
@@ -496,8 +535,13 @@ export default function Products() {
                     onChange={(value) => handleNoteChange(product._id, value)}
                     multiline={3}
                     autoComplete="off"
+                    disabled={noteSaving[product._id]}
                   />
-                  <Button onClick={() => handleNoteSave(product._id)}>
+                  <Button
+                    onClick={() => handleNoteSave(product._id)}
+                    loading={noteSaving[product._id]}
+                    disabled={noteSaving[product._id]}
+                  >
                     Save
                   </Button>
                 </BlockStack>
@@ -505,7 +549,6 @@ export default function Products() {
             </Popover>
             <Icon source={MenuVerticalIcon} />
           </div>,
-
           // Available
           <div
             key={`available-${product._id}`}
@@ -631,6 +674,7 @@ export default function Products() {
     handleNoteSave,
     notePopovers,
     notes,
+    noteSaving,
     renderIdWithCopy,
     renderStatusBadge,
     toggleNotePopover,
@@ -705,6 +749,7 @@ export default function Products() {
               columnContentTypes={[
                 "text", // Name
                 "text", // Uploaded
+                "text", // Uploaded
                 "numeric", // Available
                 "numeric", // On Hold
                 "numeric", // Out of Stock
@@ -720,6 +765,7 @@ export default function Products() {
               headings={[
                 "Name",
                 "Uploaded",
+                "Actions",
                 "Available",
                 "On Hold",
                 "Out of Stock",
@@ -734,7 +780,7 @@ export default function Products() {
               ]}
               rows={rows}
               hoverable
-              fixedFirstColumns={2}
+              fixedFirstColumns={3}
               pagination={{
                 hasNext:
                   products?.data?.totalPages > filters.page ? true : false,
