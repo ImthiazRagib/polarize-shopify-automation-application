@@ -1,6 +1,6 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { Button, InlineStack, Layout, Text } from "@shopify/polaris";
 import { CalendarIcon } from "@shopify/polaris-icons";
-import Analytics from "app/components/Analytics";
 import TopSellingProducts from "app/components/TopSellingProducts";
 import TopSellingTags from "app/components/TopSellingTags";
 import SummaryCard from "app/components/ui/SummaryCard";
@@ -10,18 +10,23 @@ interface DashboardContentProps {
   statsData: Array<{
     title: string;
     value: string;
-    hasTooltip: boolean;
     icon: string;
+    color: string;
   }>;
   topSellingTags: Array<{
     name: string;
+    sales: number;
     color: string;
-    sales: string;
   }>;
   topSellingProducts: Array<{
     name: string;
-    revenue: string;
+    revenue: number;
   }>;
+  analyticsData?: {
+    totalRevenue: number;
+    totalProfit: number;
+    totalOrders: number;
+  };
 }
 
 export function DashboardContent({
@@ -29,6 +34,7 @@ export function DashboardContent({
   statsData,
   topSellingTags,
   topSellingProducts,
+  // analyticsData,
 }: DashboardContentProps) {
   return (
     <div className="">
@@ -54,9 +60,9 @@ export function DashboardContent({
         </Layout.Section>
 
         {/* Sales Overview Chart and Overview Stats */}
-        <Layout.Section>
-          <Analytics />
-        </Layout.Section>
+        {/* <Layout.Section>
+          <Analytics metrics={analyticsData} />
+        </Layout.Section> */}
 
         {/* Bottom Row - Top 5 Products and Tags */}
         <Layout.Section>

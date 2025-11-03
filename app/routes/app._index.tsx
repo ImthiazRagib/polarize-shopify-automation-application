@@ -2,16 +2,14 @@
 import { Page } from "@shopify/polaris";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { DashboardContent } from "app/components/dashboard/DashboardContent";
-import {
-  statsData,
-  topSellingProducts,
-  topSellingTags,
-} from "app/data/dashboard";
 import type { HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { useLoaderData, useRouteError } from "react-router";
 import { authenticate } from "../shopify.server";
 import { storeShopInfo } from "./api/shop-info";
 import { ProtectedRoute } from "app/components/auth";
+import { useCallback, useEffect, useState } from "react";
+import { getDashboard } from "app/services/dashboard.api";
+import { transformDashboardData } from "app/utils/helper";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const auth = await authenticate.admin(request);
@@ -67,6 +65,27 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 
 export default function Index() {
   const { shop } = useLoaderData<typeof loader>();
+  const [dashboardData, setDashboardData] = useState<any>(null);
+  const [transformedData, setTransformedData] = useState<any>(null);
+
+  const loadDashboard = useCallback(async () => {
+    try {
+      const response = await getDashboard({});
+      setDashboardData(response.data);
+
+      // Transform the data for components
+      const transformed = transformDashboardData(response.data, "€");
+      setTransformedData(transformed);
+    } catch (err: unknown) {
+      console.error("Failed to fetch dashboard:", err);
+      setDashboardData(null);
+      setTransformedData(null);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadDashboard();
+  }, [loadDashboard]);
 
   // Show dashboard if token EXISTS
   return (
@@ -74,9 +93,18 @@ export default function Index() {
       <Page fullWidth>
         <DashboardContent
           currencyCode={shop.currencyCode}
-          statsData={statsData}
-          topSellingTags={topSellingTags}
-          topSellingProducts={topSellingProducts}
+          statsData={transformedData?.stats || []}
+          topSellingTags={transformedData?.topSellingTags || []}
+          topSellingProducts={transformedData?.topSellingProducts || []}
+          analyticsData={
+            dashboardData
+              ? {
+                  totalRevenue: dashboardData.totalSales,
+                  totalProfit: dashboardData.totalProfit,
+                  totalOrders: dashboardData.totalOrders,
+                }
+              : undefined
+          }
         />
       </Page>
     </ProtectedRoute>

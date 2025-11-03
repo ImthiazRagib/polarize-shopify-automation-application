@@ -2,6 +2,18 @@
 import { CollectionListIcon as TagIcon } from "@shopify/polaris-icons";
 
 const TopSellingTags = ({ topSellingTags }: { topSellingTags: any[] }) => {
+  // Color mapping to avoid dynamic Tailwind classes
+  const getColorClasses = (color: string) => {
+    const colorMap: Record<string, string> = {
+      blue: "text-blue-700 bg-blue-100",
+      purple: "text-purple-700 bg-purple-100",
+      green: "text-green-700 bg-green-100",
+      red: "text-red-700 bg-red-100",
+      yellow: "text-yellow-700 bg-yellow-100",
+    };
+    return colorMap[color] || "text-gray-700 bg-gray-100";
+  };
+
   return (
     <div className="hover:shadow-md transition-shadow  bg-white rounded-lg shadow-sm border border-gray-200 max-h-[400px] overflow-y-scroll">
       <div className="p-6">
@@ -17,7 +29,7 @@ const TopSellingTags = ({ topSellingTags }: { topSellingTags: any[] }) => {
               <div key={index} className="flex justify-between items-center">
                 <div className="flex items-center gap-3">
                   <span
-                    className={`font-normal text-xs p-1 px-3 rounded-lg text-${tag.color}-700 bg-${tag.color}-100`}
+                    className={`font-normal text-xs p-1 px-3 rounded-lg ${getColorClasses(tag.color)}`}
                   >
                     {tag.name}
                   </span>

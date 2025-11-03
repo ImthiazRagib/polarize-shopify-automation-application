@@ -16,21 +16,27 @@ const TopSellingProducts = ({
       </div>
       <div className="p-6 pt-2">
         <div className="space-y-4">
-          {topSellingProducts.map((product, index) => (
-            <div key={index} className="flex justify-between items-center">
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 bg-orange-100 text-orange-600 rounded-full flex items-center justify-center text-sm font-medium">
-                  {index + 1}
+          {topSellingProducts.length > 0 ? (
+            topSellingProducts.map((product, index) => (
+              <div key={index} className="flex justify-between items-center">
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 bg-orange-100 text-orange-600 rounded-full flex items-center justify-center text-sm font-medium">
+                    {index + 1}
+                  </div>
+                  <span className="text-xs font-medium text-gray-900">
+                    {product.name}
+                  </span>
                 </div>
-                <span className="text-xs font-medium text-gray-900">
-                  {product.name}
+                <span className="text-xs  font-medium">
+                  €{typeof product.revenue === "number" ? product.revenue.toFixed(2) : product.revenue}
                 </span>
               </div>
-              <span className="text-xs  font-medium">
-                ${product.revenue.toLocaleString()}
-              </span>
+            ))
+          ) : (
+            <div className="text-center text-sm text-gray-500">
+              No products available
             </div>
-          ))}
+          )}
         </div>
       </div>
     </div>

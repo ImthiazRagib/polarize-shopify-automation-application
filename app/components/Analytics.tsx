@@ -6,13 +6,21 @@ import {
 } from "@shopify/polaris-icons";
 import NivoChart from "./NivoChart";
 
-const metrics = {
-  totalRevenue: 10,
-  totalProfit: 100,
-  totalOrders: 200,
-};
+interface AnalyticsProps {
+  metrics?: {
+    totalRevenue: number;
+    totalProfit: number;
+    totalOrders: number;
+  };
+}
 
-const Analytics = () => {
+const Analytics = ({ metrics }: AnalyticsProps) => {
+  // Use default values if metrics not provided
+  const analyticsData = metrics || {
+    totalRevenue: 0,
+    totalProfit: 0,
+    totalOrders: 0,
+  };
   return (
     <div className="flex flex-col gap-5 rounded-md bg-white p-4">
       <div className="flex items-center gap-2">
@@ -31,7 +39,7 @@ const Analytics = () => {
             </div>
             <div>
               <p className="text-xs text-muted-foreground">Total Revenue</p>
-              <p className="font-bold text-sm">{metrics.totalRevenue}</p>
+              <p className="font-bold text-sm">€{analyticsData.totalRevenue.toFixed(2)}</p>
             </div>
           </div>
         </div>
@@ -43,7 +51,7 @@ const Analytics = () => {
             </div>
             <div>
               <p className="text-xs text-muted-foreground">Total Profit</p>
-              <p className="font-bold text-sm">{metrics.totalProfit}</p>
+              <p className="font-bold text-sm">€{analyticsData.totalProfit.toFixed(2)}</p>
             </div>
           </div>
         </div>
@@ -55,7 +63,7 @@ const Analytics = () => {
             </div>
             <div>
               <p className="text-xs text-muted-foreground">Total Orders</p>
-              <p className="font-bold text-sm">{metrics.totalOrders}</p>
+              <p className="font-bold text-sm">{analyticsData.totalOrders}</p>
             </div>
           </div>
         </div>
