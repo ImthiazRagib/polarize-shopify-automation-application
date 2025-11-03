@@ -121,7 +121,7 @@ export default function Products() {
   }, []);
 
   // Handle edit action
-  const handleEdit = useCallback((product: any) => {
+  const handleEdit = (product: any) => {
     window.open(
       `${PLATFORM_URL}${PRODUCTS_QUICK_EDIT}?productId=${product._id}`,
       "_blank",
@@ -133,7 +133,7 @@ export default function Products() {
     //   ...prev,
     //   [product._id]: false,
     // }));
-  }, []);
+  };
 
   // Handle delete action
   const handleDelete = useCallback((productId: string) => {
@@ -469,7 +469,6 @@ export default function Products() {
     products,
     actionMenuPopovers,
     handleDelete,
-    handleEdit,
     handleNoteChange,
     handleNoteSave,
     notePopovers,

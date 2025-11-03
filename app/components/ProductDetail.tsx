@@ -18,14 +18,15 @@ import {
   MenuVerticalIcon,
 } from "@shopify/polaris-icons";
 import { useState } from "react";
+import Image from "./Image";
+import Tabs from "./Tabs";
 import { DescriptionTab } from "./tabs/DescriptionTab";
 import { ImagesTab } from "./tabs/ImagesTab";
 import { ItemSpecificationsTab } from "./tabs/ItemSpecificationsTab";
 import { ProductTab } from "./tabs/ProductTab";
 import { VariantsTab } from "./tabs/VariantsTab";
-import GlobalButton from "./ui/GlobalButton";
-import Image from "./Image";
-import Tabs from "./Tabs";
+import { PRODUCTS_QUICK_EDIT } from "app/api/ApiEndpoints";
+import { PLATFORM_URL } from "app/utils/constants";
 
 interface ProductDetailProps {
   product: any; // Using any to handle full API response with all nested properties
@@ -36,10 +37,12 @@ export function ProductDetail({ product, onBack }: ProductDetailProps) {
   const [activeTab, setActiveTab] = useState("product");
   const [actionMenuOpen, setActionMenuOpen] = useState(false);
 
-  const handleEdit = () => {
-    console.log("Edit product:", product);
-    // TODO: Implement edit functionality
-    setActionMenuOpen(false);
+  const handleEdit = (product: any) => {
+    window.open(
+      `${PLATFORM_URL}${PRODUCTS_QUICK_EDIT}?productId=${product._id}`,
+      "_blank",
+      "noopener,noreferrer",
+    );
   };
 
   const handleDelete = () => {
@@ -89,9 +92,7 @@ export function ProductDetail({ product, onBack }: ProductDetailProps) {
     supplier:
       typeof product.supplier === "string"
         ? product.supplier
-        : product.userSupplier?.name ||
-          product.supplier?.name ||
-          "Unknown",
+        : product.userSupplier?.name || product.supplier?.name || "Unknown",
     variantCount: product.variantCount || product.totalVariants || 0,
     sourceProductUrl: product.productURL || product.sourceProductUrl || "#",
     collections: [],
@@ -105,24 +106,7 @@ export function ProductDetail({ product, onBack }: ProductDetailProps) {
     stockMonitoring: product.monitoring?.includes("STOCK_MONITORING") || false,
     priceMonitoring: product.monitoring?.includes("PRICE_MONITORING") || false,
     autoOrder: true,
-    description:
-      product?.details?.description?.content ||
-      `Product: ${product.originalTitle || product.title || product.name || "Untitled"}
-
-Price Information:
-- Buy Price: €${product.pricing?.buyPrice || product.buyMinPrice || "N/A"}
-- Sell Price: €${product.pricing?.sellPrice || product.sellMinPrice || "N/A"}
-- Profit: €${product.pricing?.totalProfit || product.minProfit || "N/A"}
-
-Stock Information:
-- Available: ${product.productCount?.available || product.available || 0}
-- On Hold: ${product.productCount?.onHold || product.onHold || 0}
-- Out of Stock: ${product.productCount?.outOfStock || product.outOfStock || 0}
-- Total Variations: ${product.totalVariants || product.totalVariations || 0}
-
-Sales Information:
-- Sold: ${product.published?.quantity?.sold || product.sold || 0}
-- Days Without Sale: ${product.daysWithoutSale || product.dws || 0}`,
+    description: product?.details?.description?.content,
     variants: [
       {
         id: product._id?.toString() || "v1",
@@ -140,71 +124,23 @@ Sales Information:
         image: product.mainImage?.url || product.image || "",
       },
     ],
-    images:
-      product.images?.map((img: any, index: number) => ({
-        id: img._id || `img${index + 1}`,
-        url: img.url || "",
-        isMain: img.isMain || false,
-      })) || [
-        {
-          id: "img1",
-          url: product.mainImage?.url || product.image || "",
-          isMain: true,
-        },
-      ],
+    images: product.images?.map((img: any, index: number) => ({
+      id: img._id || `img${index + 1}`,
+      url: img.url || "",
+      isMain: img.isMain || false,
+    })) || [
+      {
+        id: "img1",
+        url: product.mainImage?.url || product.image || "",
+        isMain: true,
+      },
+    ],
     itemSpecifications:
       product?.details?.specification?.map((spec: any, index: number) => ({
         id: spec._id || `spec${index + 1}`,
         key: spec.name,
         value: spec.value,
-      })) || [
-        {
-          id: "spec1",
-          key: "Buy Item ID",
-          value:
-            product.productItemId ||
-            product.general?.buyId ||
-            product.buyItemId ||
-            "N/A",
-        },
-        {
-          id: "spec2",
-          key: "Sell Item ID",
-          value: product.published?.itemId || product.sellItemId || "N/A",
-        },
-        {
-          id: "spec3",
-          key: "Uploaded",
-          value: product.createdAt || product.uploaded || product.updatedAt || "N/A",
-        },
-        {
-          id: "spec4",
-          key: "Available",
-          value: (
-            product?.productCount?.available ||
-            product.available ||
-            0
-          ).toString(),
-        },
-        {
-          id: "spec5",
-          key: "On Hold",
-          value: (
-            product?.productCount?.onHold ||
-            product.onHold ||
-            0
-          ).toString(),
-        },
-        {
-          id: "spec6",
-          key: "Out of Stock",
-          value: (
-            product?.productCount?.outOfStock ||
-            product.outOfStock ||
-            0
-          ).toString(),
-        },
-      ],
+      })) || [],
   };
 
   return (
@@ -221,16 +157,6 @@ Sales Information:
         <div className="flex gap-4 w-full justify-start items-start">
           {/* Product Image */}
           <div className="w-16 h-16 shrink-0">
-            {/* <img
-              src={product.mainImage?.url || product.image || ""}
-              alt={product.originalTitle || product.title || product.name || ""}
-              style={{
-                width: "100%",
-                height: "100%",
-                objectFit: "cover",
-                borderRadius: "8px",
-              }}
-            /> */}
             <Image
               src={product.mainImage?.url}
               className="w-16 h-16 object-cover"
@@ -329,7 +255,7 @@ Sales Information:
                   {
                     content: "Edit",
                     icon: EditIcon,
-                    onAction: handleEdit,
+                    onAction: () => handleEdit(product),
                   },
                   {
                     content: "Delete",
@@ -340,11 +266,6 @@ Sales Information:
                 ]}
               />
             </Popover>
-            <GlobalButton
-              title="Save"
-              isLoading={false}
-              onClick={() => console.log("Save product")}
-            />
           </div>
         </div>
       </Card>
