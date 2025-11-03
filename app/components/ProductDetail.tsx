@@ -1,15 +1,19 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import {
+  ActionList,
   Badge,
   BlockStack,
   Button,
   Card,
   Icon,
   InlineStack,
+  Popover,
   Text,
 } from "@shopify/polaris";
 import {
   ArrowLeftIcon,
+  DeleteIcon,
+  EditIcon,
   ExternalIcon,
   MenuVerticalIcon,
 } from "@shopify/polaris-icons";
@@ -24,59 +28,25 @@ import Image from "./Image";
 import Tabs from "./Tabs";
 
 interface ProductDetailProps {
-  product: {
-    _id?: string | number;
-    name?: string;
-    title?: string;
-    originalTitle?: string;
-    displayName?: string;
-    image?: string;
-    mainImage?: { url: string };
-    uploaded?: string;
-    updatedAt?: string;
-    available?: number;
-    productCount?: {
-      available: number;
-      onHold: number;
-      outOfStock: number;
-    };
-    onHold?: number;
-    outOfStock?: number;
-    totalVariations?: number;
-    totalVariants?: number;
-    outOfStockDays?: string;
-    buyPrice?: string;
-    sellPrice?: string;
-    profit?: string;
-    minProfit?: string | number;
-    maxProfit?: string | number;
-    buyItemId?: string;
-    productItemId?: string;
-    sellItemId?: string;
-    published?: {
-      itemId?: string;
-      quantity?: {
-        sold: number;
-      };
-    };
-    sold?: number;
-    daysWithoutSale?: number;
-    asin?: string;
-    tags?: string[];
-    details?: {
-      tags?: string[];
-    };
-    note?: string;
-    destination?: string | { _id: string; name: string; [key: string]: any };
-    supplier?: string | { _id: string; name: string; [key: string]: any };
-    variantCount?: number;
-    sourceProductUrl?: string;
-  };
+  product: any; // Using any to handle full API response with all nested properties
   onBack: () => void;
 }
 
 export function ProductDetail({ product, onBack }: ProductDetailProps) {
   const [activeTab, setActiveTab] = useState("product");
+  const [actionMenuOpen, setActionMenuOpen] = useState(false);
+
+  const handleEdit = () => {
+    console.log("Edit product:", product);
+    // TODO: Implement edit functionality
+    setActionMenuOpen(false);
+  };
+
+  const handleDelete = () => {
+    console.log("Delete product:", product);
+    // TODO: Implement delete functionality
+    setActionMenuOpen(false);
+  };
 
   const tabs = [
     {
@@ -115,26 +85,34 @@ export function ProductDetail({ product, onBack }: ProductDetailProps) {
     destination:
       typeof product.destination === "string"
         ? product.destination
-        : product.destination?.name || "Unknown",
+        : product.store?.name || product.destination?.name || "Unknown",
     supplier:
       typeof product.supplier === "string"
         ? product.supplier
-        : product.supplier?.name || "Unknown",
+        : product.userSupplier?.name ||
+          product.supplier?.name ||
+          "Unknown",
     variantCount: product.variantCount || product.totalVariants || 0,
-    sourceProductUrl: product.sourceProductUrl || "#",
+    sourceProductUrl: product.productURL || product.sourceProductUrl || "#",
     collections: [],
     tags: product?.details?.tags || product?.tags || [],
-    shippingMethod: "Cheapest With Tracking",
-    brand: "",
-    stockMonitoring: false,
-    priceMonitoring: false,
+    shippingMethod:
+      product.businessPolicy?.shippingMethod || "Cheapest With Tracking",
+    brand:
+      product?.details?.specification?.find(
+        (spec: any) => spec.name === "Marchio" || spec.name === "Brand",
+      )?.value || "",
+    stockMonitoring: product.monitoring?.includes("STOCK_MONITORING") || false,
+    priceMonitoring: product.monitoring?.includes("PRICE_MONITORING") || false,
     autoOrder: true,
-    description: `Product: ${product.originalTitle || product.title || product.name || "Untitled"}
+    description:
+      product?.details?.description?.content ||
+      `Product: ${product.originalTitle || product.title || product.name || "Untitled"}
 
 Price Information:
-- Buy Price: ${product.buyPrice || "N/A"}
-- Sell Price: ${product.sellPrice || "N/A"}
-- Profit: ${product.minProfit || product.profit || "N/A"} - ${product.maxProfit || ""}
+- Buy Price: €${product.pricing?.buyPrice || product.buyMinPrice || "N/A"}
+- Sell Price: €${product.pricing?.sellPrice || product.sellMinPrice || "N/A"}
+- Profit: €${product.pricing?.totalProfit || product.minProfit || "N/A"}
 
 Stock Information:
 - Available: ${product.productCount?.available || product.available || 0}
@@ -144,72 +122,89 @@ Stock Information:
 
 Sales Information:
 - Sold: ${product.published?.quantity?.sold || product.sold || 0}
-- Days Without Sale: ${product.daysWithoutSale || 0}
-- ASIN: ${product.asin || "N/A"}`,
+- Days Without Sale: ${product.daysWithoutSale || product.dws || 0}`,
     variants: [
       {
-        id: "v1",
+        id: product._id?.toString() || "v1",
         color: "Default",
-        colorCode: "100001",
+        colorCode: product.variantKey || "100001",
         status: ((product.productCount?.available || product.available || 0) > 0
           ? "In Stock"
           : "Out of Stock") as "In Stock" | "Out of Stock",
-        buyId: product.productItemId || product.buyItemId || "N/A",
-        price: product.buyPrice || "N/A",
+        buyId:
+          product.productItemId ||
+          product.general?.buyId ||
+          product.buyItemId ||
+          "N/A",
+        price: `€${product.pricing?.buyPrice || product.buyMinPrice || "N/A"}`,
         image: product.mainImage?.url || product.image || "",
       },
     ],
-    images: [
-      {
-        id: "img1",
-        url: product.mainImage?.url || product.image || "",
-        isMain: true,
-      },
-    ],
-    itemSpecifications: [
-      {
-        id: "spec1",
-        key: "Buy Item ID",
-        value: product.productItemId || product.buyItemId || "N/A",
-      },
-      {
-        id: "spec2",
-        key: "Sell Item ID",
-        value: product.published?.itemId || product.sellItemId || "N/A",
-      },
-      {
-        id: "spec3",
-        key: "Uploaded",
-        value: product.uploaded || product.updatedAt || "N/A",
-      },
-      {
-        id: "spec4",
-        key: "Available",
-        value: (
-          product?.productCount?.available ||
-          product.available ||
-          0
-        ).toString(),
-      },
-      {
-        id: "spec5",
-        key: "On Hold",
-        value: (
-          product?.productCount?.onHold ||
-          product.onHold ||
-          0
-        ).toString(),
-      },
-      {
-        id: "spec6",
-        key: "Out of Stock",
-        value: (
-          product?.productCount?.outOfStock ||
-          product.outOfStock ||
-          0
-        ).toString(),
-      },
-    ],
+    images:
+      product.images?.map((img: any, index: number) => ({
+        id: img._id || `img${index + 1}`,
+        url: img.url || "",
+        isMain: img.isMain || false,
+      })) || [
+        {
+          id: "img1",
+          url: product.mainImage?.url || product.image || "",
+          isMain: true,
+        },
+      ],
+    itemSpecifications:
+      product?.details?.specification?.map((spec: any, index: number) => ({
+        id: spec._id || `spec${index + 1}`,
+        key: spec.name,
+        value: spec.value,
+      })) || [
+        {
+          id: "spec1",
+          key: "Buy Item ID",
+          value:
+            product.productItemId ||
+            product.general?.buyId ||
+            product.buyItemId ||
+            "N/A",
+        },
+        {
+          id: "spec2",
+          key: "Sell Item ID",
+          value: product.published?.itemId || product.sellItemId || "N/A",
+        },
+        {
+          id: "spec3",
+          key: "Uploaded",
+          value: product.createdAt || product.uploaded || product.updatedAt || "N/A",
+        },
+        {
+          id: "spec4",
+          key: "Available",
+          value: (
+            product?.productCount?.available ||
+            product.available ||
+            0
+          ).toString(),
+        },
+        {
+          id: "spec5",
+          key: "On Hold",
+          value: (
+            product?.productCount?.onHold ||
+            product.onHold ||
+            0
+          ).toString(),
+        },
+        {
+          id: "spec6",
+          key: "Out of Stock",
+          value: (
+            product?.productCount?.outOfStock ||
+            product.outOfStock ||
+            0
+          ).toString(),
+        },
+      ],
   };
 
   return (
@@ -315,11 +310,40 @@ Sales Information:
 
           {/* Action Buttons */}
           <div className="flex gap-2 items-center">
-            <MenuVerticalIcon className="w-5 h-5" />
+            <Popover
+              active={actionMenuOpen}
+              activator={
+                <button
+                  onClick={() => setActionMenuOpen(!actionMenuOpen)}
+                  className="cursor-pointer"
+                  type="button"
+                >
+                  <Icon source={MenuVerticalIcon} />
+                </button>
+              }
+              onClose={() => setActionMenuOpen(false)}
+              autofocusTarget="none"
+            >
+              <ActionList
+                items={[
+                  {
+                    content: "Edit",
+                    icon: EditIcon,
+                    onAction: handleEdit,
+                  },
+                  {
+                    content: "Delete",
+                    icon: DeleteIcon,
+                    destructive: true,
+                    onAction: handleDelete,
+                  },
+                ]}
+              />
+            </Popover>
             <GlobalButton
               title="Save"
-              isLoading={true}
-              onClick={() => console.log("asads")}
+              isLoading={false}
+              onClick={() => console.log("Save product")}
             />
           </div>
         </div>
