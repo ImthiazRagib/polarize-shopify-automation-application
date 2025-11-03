@@ -48,6 +48,7 @@ export default function Products() {
     sortOrder: -1 as -1 | 1,
     expired: true,
   });
+
   const [debouncedSearch, setDebouncedSearch] = useState<string>("");
 
   // State for managing note popovers and note values
@@ -204,7 +205,7 @@ export default function Products() {
     } finally {
       setIsLoading(false);
     }
-  }, [filters, debouncedSearch]);
+  }, [filters.page, debouncedSearch]);
 
   useEffect(() => {
     loadProducts();
@@ -225,246 +226,250 @@ export default function Products() {
   }, [products]);
 
   useEffect(() => {
-    if (products?.data?.list?.length) {
-      setRows(
-        products?.data?.list?.map((product: any) => [
-          // Name with image and tooltip
-          <div
-            key={`name-${product._id}`}
-            className="flex items-center gap-3 cursor-pointer"
-            onClick={() => setSelectedProduct(product)}
-            role="button"
-            tabIndex={0}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                setSelectedProduct(product);
-              }
-            }}
+    // Clear rows if no products data
+    if (!products || !products.data || !products.data.list) {
+      setRows([]);
+      return;
+    }
+
+    // Clear rows if search returns no results
+    if (products.data.list.length === 0) {
+      setRows([]);
+      return;
+    }
+
+    // Generate table rows from products data
+    setRows(
+      products.data.list.map((product: any) => [
+        // Name with image and tooltip
+        <div
+          key={`name-${product._id}`}
+          className="flex items-center gap-3 cursor-pointer"
+          onClick={() => setSelectedProduct(product)}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              setSelectedProduct(product);
+            }
+          }}
+        >
+          <Image src={product?.mainImage?.url} />
+          <Tooltip
+            content={product?.originalTitle || product?.title || ""}
+            dismissOnMouseOut
           >
-            <Image src={product?.mainImage?.url} />
+            <span className="text-sm cursor-pointer font-bold hover:underline">
+              {truncateString(
+                product?.originalTitle || product?.title || "",
+                45,
+              )}
+            </span>
+          </Tooltip>
+        </div>,
+
+        // Uploaded date with clipboard popover and menu icon
+        <div
+          key={`uploaded-${product._id}`}
+          className="flex items-center gap-2"
+        >
+          <span className="text-sm">
+            {moment(product.updatedAt).format("DD MMM YYYY") || "—"}
+          </span>
+        </div>,
+
+        <div key={`note-${product._id}`} className="flex gap-1">
+          <Popover
+            active={notePopovers[product._id] || false}
+            activator={
+              <button
+                onClick={() => toggleNotePopover(product._id)}
+                className="cursor-pointer"
+                type="button"
+              >
+                <Icon source={ClipboardIcon} />
+              </button>
+            }
+            onClose={() => {
+              // Only close when clicking outside
+              setNotePopovers((prev) => ({
+                ...prev,
+                [product._id]: false,
+              }));
+            }}
+            autofocusTarget="none"
+          >
+            <div className="p-4 w-64">
+              <BlockStack gap="300">
+                <Text as="h3" variant="headingSm" fontWeight="semibold">
+                  Note
+                </Text>
+                <TextField
+                  label=""
+                  value={notes[product._id] || ""}
+                  onChange={(value) => handleNoteChange(product._id, value)}
+                  multiline={3}
+                  autoComplete="off"
+                  disabled={noteSaving[product._id]}
+                />
+                <Button
+                  onClick={() => handleNoteSave(product._id)}
+                  loading={noteSaving[product._id]}
+                  disabled={noteSaving[product._id]}
+                >
+                  Save
+                </Button>
+              </BlockStack>
+            </div>
+          </Popover>
+
+          <Popover
+            active={actionMenuPopovers[product._id] || false}
+            activator={
+              <button
+                onClick={() => toggleActionMenu(product._id)}
+                className="cursor-pointer"
+                type="button"
+              >
+                <Icon source={MenuVerticalIcon} />
+              </button>
+            }
+            onClose={() => {
+              setActionMenuPopovers((prev) => ({
+                ...prev,
+                [product._id]: false,
+              }));
+            }}
+            autofocusTarget="none"
+          >
+            <ActionList
+              items={[
+                {
+                  content: "Edit",
+                  icon: EditIcon,
+                  onAction: () => handleEdit(product),
+                },
+                {
+                  content: "Delete",
+                  icon: DeleteIcon,
+                  destructive: true,
+                  onAction: () => handleDelete(product._id),
+                },
+              ]}
+            />
+          </Popover>
+        </div>,
+        // Available
+        <div
+          key={`available-${product._id}`}
+          className="flex items-center justify-center"
+        >
+          {renderStatusBadge(product?.productCount?.available || 0, "#b4fed2")}
+        </div>,
+
+        // On Hold
+        <div
+          key={`onhold-${product._id}`}
+          className="flex items-center justify-center"
+        >
+          {renderStatusBadge(product?.productCount?.onHold || 0, "#ffd79d")}
+        </div>,
+
+        // Out of Stock
+        <div
+          key={`outofstock-${product._id}`}
+          className="flex items-center justify-center"
+        >
+          {renderStatusBadge(product?.productCount?.outOfStock || 0, "#ffc2cc")}
+        </div>,
+
+        // Total Variations
+        <span
+          key={`variations-${product._id}`}
+          className="text-sm flex items-center justify-center"
+        >
+          {product?.totalVariants || 0}
+        </span>,
+
+        // Price (Buy/Sell)
+        <BlockStack key={`price-${product._id}`} gap="100">
+          <Text as="span" variant="bodySm">
+            Buy: €{product?.buyMinPrice || 0} - €{product?.buyMaxPrice || 0}
+          </Text>
+          <Text as="span" variant="bodySm">
+            Sell: €{product?.sellMinPrice || 0} - €{product?.sellMAXPrice || 0}
+          </Text>
+        </BlockStack>,
+
+        // Profit
+        <span
+          key={`profit-${product._id}`}
+          className="text-sm flex items-center justify-center"
+        >
+          €{product?.minProfit || "—"} - €{product?.maxProfit || "—"}
+        </span>,
+
+        // Item ID (Buy/Sell)
+        <BlockStack key={`itemid-${product._id}`} gap="100">
+          {renderIdWithCopy(product?.productItemId, "buy")}
+          {renderIdWithCopy(product?.published?.itemId, "sell")}
+        </BlockStack>,
+
+        // Sold
+        <span
+          key={`sold-${product._id}`}
+          className="text-sm flex items-center justify-center"
+        >
+          {product?.published?.quantity?.sold || 0}
+        </span>,
+
+        // Days Without Sale
+        <span
+          key={`nosale-${product._id}`}
+          className="text-sm flex items-center justify-center"
+        >
+          {product?.daysWithoutSale || 0}
+        </span>,
+
+        // ASIN
+        <span
+          key={`asin-${product._id}`}
+          className="text-sm flex items-center justify-center"
+        >
+          {product?.asin || "—"}
+        </span>,
+
+        // Tags
+        <div
+          key={`tags-${product._id}`}
+          className="flex gap-1 items-center justify-center"
+        >
+          {product?.details?.tags?.[0] && (
+            <span className="px-2 py-1 text-xs bg-primary/40 rounded-md">
+              {product.details.tags[0]}
+            </span>
+          )}
+          {product?.details?.tags && product.details.tags.length > 1 && (
             <Tooltip
-              content={product?.originalTitle || product?.title || ""}
+              content={
+                <div className="flex flex-col gap-1">
+                  {product.details.tags
+                    .slice(1)
+                    .map((tag: string, index: number) => (
+                      <div key={index}>{tag}</div>
+                    ))}
+                </div>
+              }
               dismissOnMouseOut
             >
-              <span className="text-sm cursor-pointer font-bold hover:underline">
-                {truncateString(
-                  product?.originalTitle || product?.title || "",
-                  45,
-                )}
+              <span className="px-2 py-1 text-xs bg-primary/40 rounded-md cursor-pointer">
+                {`+${product.details.tags.length - 1}`}
               </span>
             </Tooltip>
-          </div>,
-
-          // Uploaded date with clipboard popover and menu icon
-          <div
-            key={`uploaded-${product._id}`}
-            className="flex items-center gap-2"
-          >
-            <span className="text-sm">
-              {moment(product.updatedAt).format("DD MMM YYYY") || "—"}
-            </span>
-          </div>,
-
-          <div key={`note-${product._id}`} className="flex gap-0">
-            <Popover
-              active={notePopovers[product._id] || false}
-              activator={
-                <button
-                  onClick={() => toggleNotePopover(product._id)}
-                  className="cursor-pointer"
-                  type="button"
-                >
-                  <Icon source={ClipboardIcon} />
-                </button>
-              }
-              onClose={() => {
-                // Only close when clicking outside
-                setNotePopovers((prev) => ({
-                  ...prev,
-                  [product._id]: false,
-                }));
-              }}
-              autofocusTarget="none"
-            >
-              <div className="p-4 w-64">
-                <BlockStack gap="300">
-                  <Text as="h3" variant="headingSm" fontWeight="semibold">
-                    Note
-                  </Text>
-                  <TextField
-                    label=""
-                    value={notes[product._id] || ""}
-                    onChange={(value) => handleNoteChange(product._id, value)}
-                    multiline={3}
-                    autoComplete="off"
-                    disabled={noteSaving[product._id]}
-                  />
-                  <Button
-                    onClick={() => handleNoteSave(product._id)}
-                    loading={noteSaving[product._id]}
-                    disabled={noteSaving[product._id]}
-                  >
-                    Save
-                  </Button>
-                </BlockStack>
-              </div>
-            </Popover>
-
-            <Popover
-              active={actionMenuPopovers[product._id] || false}
-              activator={
-                <button
-                  onClick={() => toggleActionMenu(product._id)}
-                  className="cursor-pointer"
-                  type="button"
-                >
-                  <Icon source={MenuVerticalIcon} />
-                </button>
-              }
-              onClose={() => {
-                setActionMenuPopovers((prev) => ({
-                  ...prev,
-                  [product._id]: false,
-                }));
-              }}
-              autofocusTarget="none"
-            >
-              <ActionList
-                items={[
-                  {
-                    content: "Edit",
-                    icon: EditIcon,
-                    onAction: () => handleEdit(product),
-                  },
-                  {
-                    content: "Delete",
-                    icon: DeleteIcon,
-                    destructive: true,
-                    onAction: () => handleDelete(product._id),
-                  },
-                ]}
-              />
-            </Popover>
-          </div>,
-          // Available
-          <div
-            key={`available-${product._id}`}
-            className="flex items-center justify-center"
-          >
-            {renderStatusBadge(
-              product?.productCount?.available || 0,
-              "#b4fed2",
-            )}
-          </div>,
-
-          // On Hold
-          <div
-            key={`onhold-${product._id}`}
-            className="flex items-center justify-center"
-          >
-            {renderStatusBadge(product?.productCount?.onHold || 0, "#ffd79d")}
-          </div>,
-
-          // Out of Stock
-          <div
-            key={`outofstock-${product._id}`}
-            className="flex items-center justify-center"
-          >
-            {renderStatusBadge(
-              product?.productCount?.outOfStock || 0,
-              "#ffc2cc",
-            )}
-          </div>,
-
-          // Total Variations
-          <span
-            key={`variations-${product._id}`}
-            className="text-sm flex items-center justify-center"
-          >
-            {product?.totalVariants || 0}
-          </span>,
-
-          // Price (Buy/Sell)
-          <BlockStack key={`price-${product._id}`} gap="100">
-            <Text as="span" variant="bodySm">
-              Buy: €{product?.buyMinPrice || 0} - €{product?.buyMaxPrice || 0}
-            </Text>
-            <Text as="span" variant="bodySm">
-              Sell: €{product?.sellMinPrice || 0} - €
-              {product?.sellMAXPrice || 0}
-            </Text>
-          </BlockStack>,
-
-          // Profit
-          <span
-            key={`profit-${product._id}`}
-            className="text-sm flex items-center justify-center"
-          >
-            €{product?.minProfit || "—"} - €{product?.maxProfit || "—"}
-          </span>,
-
-          // Item ID (Buy/Sell)
-          <BlockStack key={`itemid-${product._id}`} gap="100">
-            {renderIdWithCopy(product?.productItemId, "buy")}
-            {renderIdWithCopy(product?.published?.itemId, "sell")}
-          </BlockStack>,
-
-          // Sold
-          <span
-            key={`sold-${product._id}`}
-            className="text-sm flex items-center justify-center"
-          >
-            {product?.published?.quantity?.sold || 0}
-          </span>,
-
-          // Days Without Sale
-          <span
-            key={`nosale-${product._id}`}
-            className="text-sm flex items-center justify-center"
-          >
-            {product?.daysWithoutSale || 0}
-          </span>,
-
-          // ASIN
-          <span
-            key={`asin-${product._id}`}
-            className="text-sm flex items-center justify-center"
-          >
-            {product?.asin || "—"}
-          </span>,
-
-          // Tags
-          <div
-            key={`tags-${product._id}`}
-            className="flex gap-1 items-center justify-center"
-          >
-            {product?.details?.tags?.[0] && (
-              <span className="px-2 py-1 text-xs bg-primary/40 rounded-md">
-                {product.details.tags[0]}
-              </span>
-            )}
-            {product?.details?.tags && product.details.tags.length > 1 && (
-              <Tooltip
-                content={
-                  <div className="flex flex-col gap-1">
-                    {product.details.tags
-                      .slice(1)
-                      .map((tag: string, index: number) => (
-                        <div key={index}>{tag}</div>
-                      ))}
-                  </div>
-                }
-                dismissOnMouseOut
-              >
-                <span className="px-2 py-1 text-xs bg-primary/40 rounded-md cursor-pointer">
-                  {`+${product.details.tags.length - 1}`}
-                </span>
-              </Tooltip>
-            )}
-          </div>,
-        ]),
-      );
-    }
+          )}
+        </div>,
+      ]),
+    );
   }, [
     products,
     actionMenuPopovers,
