@@ -249,11 +249,13 @@ export function ProductDetail({ product, onBack }: ProductDetailProps) {
               }
               onClose={() => setActionMenuOpen(false)}
               autofocusTarget="none"
+              fullHeight
+              preferredAlignment="left"
             >
               <ActionList
                 items={[
                   {
-                    content: "Edit",
+                    content: "Advance Edit",
                     icon: EditIcon,
                     onAction: () => handleEdit(product),
                   },

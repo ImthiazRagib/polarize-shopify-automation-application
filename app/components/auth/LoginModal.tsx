@@ -40,7 +40,7 @@ export function LoginModal({ isOpen, onLoginClick }: LoginModalProps) {
               </BlockStack>
               <button
                 onClick={onLoginClick}
-                className="w-full bg-primary text-white py-2 rounded-md font-bold"
+                className="w-full bg-primary text-white py-2 rounded-md font-bold cursor-pointer"
               >
                 Login with QuickDropX
               </button>
