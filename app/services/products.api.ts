@@ -3,6 +3,7 @@ import {
   PRODUCTS_NOTES,
   PRODUCTS_DRAFTS,
   TAGS,
+  PRODUCTS_MAIN_IMAGE,
 } from "app/api/ApiEndpoints";
 import { ProductsQueryParams, ProductsResponse } from "app/types/products";
 import apiClient from "app/utils/apiClient";
@@ -97,6 +98,21 @@ export const getTags = async (
     return response.data;
   } catch (error) {
     console.error("Failed to fetch tags:", error);
+    throw error;
+  }
+};
+
+/**
+ * Set product main image
+ */
+export const setProductMainImage = async (
+  imageId: string,
+): Promise<{ success: boolean; message?: string }> => {
+  try {
+    const response = await apiClient.put(`${PRODUCTS_MAIN_IMAGE}/${imageId}`);
+    return response.data;
+  } catch (error) {
+    console.error("Failed to set main image:", error);
     throw error;
   }
 };
