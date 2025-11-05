@@ -1,6 +1,8 @@
-import { useState } from "react";
-import { BlockStack, Button, Text, Box } from "@shopify/polaris";
+import { BlockStack, Box, Button, Text } from "@shopify/polaris";
 import { EditIcon } from "@shopify/polaris-icons";
+import { PRODUCTS_QUICK_EDIT } from "app/api/ApiEndpoints";
+import { PLATFORM_URL } from "app/utils/constants";
+
 import type { DraftProduct } from "../../data/draftProducts";
 
 interface DescriptionTabProps {
@@ -8,8 +10,6 @@ interface DescriptionTabProps {
 }
 
 export function DescriptionTab({ product }: DescriptionTabProps) {
-  const [isEditing, setIsEditing] = useState(false);
-
   // Check if description contains HTML tags
   const isHTML = (str: string) => {
     return /<[a-z][\s\S]*>/i.test(str);
@@ -28,43 +28,45 @@ export function DescriptionTab({ product }: DescriptionTabProps) {
     }
 
     // Otherwise, parse as plain text
-    return product.description.split("\n").map((line: string, index: number) => {
-      // Check if line is empty
-      if (line.trim() === "") {
-        return <br key={index} />;
-      }
+    return product.description
+      .split("\n")
+      .map((line: string, index: number) => {
+        // Check if line is empty
+        if (line.trim() === "") {
+          return <br key={index} />;
+        }
 
-      // Check if line starts with a number (bullet points)
-      const bulletMatch = line.match(/^(\d+)\.(.*)/);
-      if (bulletMatch) {
+        // Check if line starts with a number (bullet points)
+        const bulletMatch = line.match(/^(\d+)\.(.*)/);
+        if (bulletMatch) {
+          return (
+            <Text key={index} as="p" variant="bodyMd">
+              <strong>{bulletMatch[1]}.</strong>
+              {bulletMatch[2]}
+            </Text>
+          );
+        }
+
+        // Check if it's a section header
+        if (
+          line.includes("Bullet Points:") ||
+          line.includes("Specification:") ||
+          line.includes("Packing List:")
+        ) {
+          return (
+            <Text key={index} as="p" variant="bodyMd" fontWeight="semibold">
+              {line}
+            </Text>
+          );
+        }
+
+        // Regular text
         return (
           <Text key={index} as="p" variant="bodyMd">
-            <strong>{bulletMatch[1]}.</strong>
-            {bulletMatch[2]}
-          </Text>
-        );
-      }
-
-      // Check if it's a section header
-      if (
-        line.includes("Bullet Points:") ||
-        line.includes("Specification:") ||
-        line.includes("Packing List:")
-      ) {
-        return (
-          <Text key={index} as="p" variant="bodyMd" fontWeight="semibold">
             {line}
           </Text>
         );
-      }
-
-      // Regular text
-      return (
-        <Text key={index} as="p" variant="bodyMd">
-          {line}
-        </Text>
-      );
-    });
+      });
   };
 
   return (
@@ -138,7 +140,13 @@ export function DescriptionTab({ product }: DescriptionTabProps) {
         <div>
           <Button
             icon={EditIcon}
-            onClick={() => setIsEditing(!isEditing)}
+            onClick={() =>
+              window.open(
+                `${PLATFORM_URL}${PRODUCTS_QUICK_EDIT}?productId=${product?.id}&currentTab=description`,
+                "_blank",
+                "noopener,noreferrer",
+              )
+            }
             variant="plain"
           >
             Edit Product Description
@@ -146,11 +154,7 @@ export function DescriptionTab({ product }: DescriptionTabProps) {
         </div>
 
         {/* Description Content */}
-        <Box
-          padding="400"
-          background="bg-surface-secondary"
-          borderRadius="200"
-        >
+        <Box padding="400" background="bg-surface-secondary" borderRadius="200">
           <BlockStack gap="300">{renderDescription()}</BlockStack>
         </Box>
 

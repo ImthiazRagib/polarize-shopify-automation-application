@@ -6,7 +6,7 @@ import {
 } from "@shopify/polaris-icons";
 import { CSSProperties, ReactNode, useRef, useState } from "react";
 import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
-import FormText from "../FormText";
+import FormText from "./FormText";
 import { FormikErrors, FormikTouched } from "formik";
 import { cn } from "@/lib/utils";
 import CustomTooltip from "../ui/Tooltip";
