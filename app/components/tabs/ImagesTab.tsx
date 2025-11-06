@@ -12,6 +12,8 @@ import {
 } from "@shopify/polaris";
 import type { DraftProduct } from "../../data/draftProducts";
 import { setProductMainImage } from "../../services/products.api";
+import { PLATFORM_URL } from "app/utils/constants";
+import { PRODUCTS_QUICK_EDIT } from "app/api/ApiEndpoints";
 
 interface ImagesTabProps {
   product: DraftProduct;
@@ -27,13 +29,13 @@ export function ImagesTab({ product }: ImagesTabProps) {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
-  const handleSelectImage = (imageId: string) => {
-    if (selectedImages.includes(imageId)) {
-      setSelectedImages(selectedImages.filter((id) => id !== imageId));
-    } else {
-      setSelectedImages([...selectedImages, imageId]);
-    }
-  };
+  // const handleSelectImage = (imageId: string) => {
+  //   if (selectedImages.includes(imageId)) {
+  //     setSelectedImages(selectedImages.filter((id) => id !== imageId));
+  //   } else {
+  //     setSelectedImages([...selectedImages, imageId]);
+  //   }
+  // };
 
   // Sort images so main image is always first
   const sortedImages = useMemo(() => {
@@ -139,14 +141,20 @@ export function ImagesTab({ product }: ImagesTabProps) {
                     <button
                       onClick={() => handleSetMainImage(image.id)}
                       disabled={isLoading}
-                      className="text-white px-3 py-1 bg-success rounded-md border border-white hover:bg-primary hover:border-primary"
+                      className="text-white px-3 py-1 bg-success rounded-md border border-white hover:bg-primary hover:border-primary cursor-pointer"
                     >
                       SET AS MAIN IMAGE
                     </button>
                     <button
-                      onClick={() => handleSetMainImage(image.id)}
+                      onClick={() =>
+                        window.open(
+                          `${PLATFORM_URL}${PRODUCTS_QUICK_EDIT}?productId=${product?.id}&currentTab=images`,
+                          "_blank",
+                          "noopener,noreferrer",
+                        )
+                      }
                       disabled={isLoading}
-                      className="text-white px-3 py-1 bg-success rounded-md border border-white hover:bg-primary hover:border-primary"
+                      className="text-white px-3 py-1 bg-success rounded-md border border-white hover:bg-primary hover:border-primary cursor-pointer"
                     >
                       Edit
                     </button>
