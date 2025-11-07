@@ -4,6 +4,7 @@ import {
   PRODUCTS_DRAFTS,
   TAGS,
   PRODUCTS_MAIN_IMAGE,
+  CATEGORIES,
 } from "app/api/ApiEndpoints";
 import { ProductsQueryParams, ProductsResponse } from "app/types/products";
 import apiClient from "app/utils/apiClient";
@@ -103,6 +104,52 @@ export const getTags = async (
 };
 
 /**
+ * Get categories with pagination and search
+ */
+export interface CategoriesQueryParams {
+  page?: number;
+  limit?: number;
+  region?: string;
+  search?: string;
+}
+
+export interface Category {
+  _id: string;
+  categoryName: string;
+  categoryId?: string;
+}
+
+export interface CategoriesResponse {
+  success: boolean;
+  data: {
+    list: Category[];
+    total: number;
+    page: number;
+    limit: number;
+    hasMore: boolean;
+  };
+}
+
+export const getCategories = async (
+  params: CategoriesQueryParams = {},
+): Promise<CategoriesResponse> => {
+  try {
+    const response = await apiClient.get<CategoriesResponse>(CATEGORIES, {
+      params: {
+        page: params.page || 1,
+        limit: params.limit || 10,
+        region: params.region || "IT",
+        search: params.search || "",
+      },
+    });
+    return response.data;
+  } catch (error) {
+    console.error("Failed to fetch categories:", error);
+    throw error;
+  }
+};
+
+/**
  * Set product main image
  */
 export const setProductMainImage = async (
@@ -113,6 +160,67 @@ export const setProductMainImage = async (
     return response.data;
   } catch (error) {
     console.error("Failed to set main image:", error);
+    throw error;
+  }
+};
+
+/**
+ * Update product details
+ */
+export interface UpdateProductDetailsPayload {
+  productId: string;
+  title: string;
+  brand?: string;
+  categoryId?: string | null;
+  pricingSettingStrategyId?: string | null;
+  details?: {
+    description?: {
+      content: string;
+      templateId: string;
+    };
+    tags?: string[];
+    specification?: Array<{
+      name: string;
+      value: string;
+    }>;
+  };
+  dynamicPolicies?: boolean;
+  businessPolicies?: {
+    shippingMethod?: string | null;
+    returnPolicy?: string | null;
+    paymentPolicy?: string | null;
+    shippingPolicy?: string | null;
+  };
+  images?: Array<{
+    _id: string;
+    selected: boolean;
+  }>;
+  regionCity?: string;
+  monitoring?: string[];
+  variants?: {
+    included?: string[];
+    excluded?: string[];
+  };
+}
+
+export interface UpdateProductDetailsResponse {
+  success: boolean;
+  message?: string;
+  data?: Record<string, unknown>;
+}
+
+export const updateProductDetails = async (
+  productId: string,
+  payload: UpdateProductDetailsPayload,
+): Promise<UpdateProductDetailsResponse> => {
+  try {
+    const response = await apiClient.put(
+      `/product/draft/${productId}`,
+      payload,
+    );
+    return response.data;
+  } catch (error) {
+    console.error("Failed to update product details:", error);
     throw error;
   }
 };

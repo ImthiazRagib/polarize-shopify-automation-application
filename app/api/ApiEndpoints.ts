@@ -9,3 +9,4 @@ export const PRODUCTS_MAIN_IMAGE = "/product/user/main/image";
 
 // Utils endpoints
 export const TAGS = "/utils/tags";
+export const CATEGORIES = "/utils/categories";

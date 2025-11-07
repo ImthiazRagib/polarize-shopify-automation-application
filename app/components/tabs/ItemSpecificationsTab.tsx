@@ -1,27 +1,30 @@
-import { useState } from "react";
 import {
   BlockStack,
+  Box,
+  Button,
   InlineStack,
   Text,
-  Button,
   TextField,
-  Icon,
-  Box,
 } from "@shopify/polaris";
-import { PlusCircleIcon, EditIcon, DeleteIcon } from "@shopify/polaris-icons";
-import type { DraftProduct, ItemSpecification } from "../../data/draftProducts";
+import { DeleteIcon, EditIcon, PlusCircleIcon } from "@shopify/polaris-icons";
+import { useState } from "react";
+import { FormikProps } from "formik";
+import type { ItemSpecification } from "../../data/draftProducts";
+import { ProductDetailsFormValues } from "../../validations/product/schema";
 
 interface ItemSpecificationsTabProps {
-  product: DraftProduct;
+  formik?: FormikProps<ProductDetailsFormValues>;
 }
 
-export function ItemSpecificationsTab({ product }: ItemSpecificationsTabProps) {
-  const [specifications, setSpecifications] = useState<ItemSpecification[]>(
-    product.itemSpecifications
-  );
+export function ItemSpecificationsTab({
+  formik,
+}: ItemSpecificationsTabProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editKey, setEditKey] = useState("");
   const [editValue, setEditValue] = useState("");
+  const [localSpecs, setLocalSpecs] = useState<ItemSpecification[]>([]);
+
+  const specifications = formik?.values.itemSpecifications || localSpecs;
 
   const handleEdit = (spec: ItemSpecification) => {
     setEditingId(spec.id);
@@ -31,13 +34,16 @@ export function ItemSpecificationsTab({ product }: ItemSpecificationsTabProps) {
 
   const handleSave = () => {
     if (editingId) {
-      setSpecifications(
-        specifications.map((spec) =>
-          spec.id === editingId
-            ? { ...spec, key: editKey, value: editValue }
-            : spec
-        )
+      const updatedSpecs = specifications.map((spec) =>
+        spec.id === editingId
+          ? { ...spec, key: editKey, value: editValue }
+          : spec,
       );
+      if (formik) {
+        formik.setFieldValue("itemSpecifications", updatedSpecs);
+      } else {
+        setLocalSpecs(updatedSpecs);
+      }
       setEditingId(null);
       setEditKey("");
       setEditValue("");
@@ -45,7 +51,12 @@ export function ItemSpecificationsTab({ product }: ItemSpecificationsTabProps) {
   };
 
   const handleDelete = (id: string) => {
-    setSpecifications(specifications.filter((spec) => spec.id !== id));
+    const updatedSpecs = specifications.filter((spec) => spec.id !== id);
+    if (formik) {
+      formik.setFieldValue("itemSpecifications", updatedSpecs);
+    } else {
+      setLocalSpecs(updatedSpecs);
+    }
   };
 
   const handleAdd = () => {
@@ -54,7 +65,11 @@ export function ItemSpecificationsTab({ product }: ItemSpecificationsTabProps) {
       key: "new_key",
       value: "New Value",
     };
-    setSpecifications([...specifications, newSpec]);
+    if (formik) {
+      formik.setFieldValue("itemSpecifications", [...specifications, newSpec]);
+    } else {
+      setLocalSpecs([...specifications, newSpec]);
+    }
   };
 
   return (

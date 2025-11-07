@@ -1,42 +1,35 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { BlockStack, Button, InlineStack } from "@shopify/polaris";
 import { useCallback, useEffect, useState } from "react";
+import { FormikProps } from "formik";
 import GlobalSwitch from "../ui/GlobalSwitch";
 import { SelectBox } from "../ui/SelectBox";
+import { CategorySelectBox } from "../ui/CategorySelectBox";
 import { TagsSelectBox } from "../ui/TagsSelectBox";
 import FormText from "../ui/FormText";
 import { getTags } from "../../services/products.api";
+import { ProductDetailsFormValues } from "../../validations/product/schema";
 
-export function ProductTab({ product }: any) {
-  const [title, setTitle] = useState(product.title);
-  const [tags, setTags] = useState<string[]>(product.tags || []);
-  const [category, setCategory] = useState("Skirts");
-  const [shippingMethod, setShippingMethod] = useState(
-    product.shippingMethod || "Softcare Express",
-  );
-  const [paymentPolicy, setPaymentPolicy] = useState("eBay payments");
-  const [shippingPolicy, setShippingPolicy] = useState("3-5 giorni");
-  const [returnPolicy, setReturnPolicy] = useState("Return");
-  const [pricingStrategy, setPricingStrategy] = useState(
-    "Default Pricing Strategy",
-  );
-  const [countryLocation, setCountryLocation] = useState("World Wide");
-  const [defaultCity, setDefaultCity] = useState("");
-  const [brand, setBrand] = useState(product.brand || "");
-  const [useDynamicPolicies, setUseDynamicPolicies] = useState(false);
+interface ProductTabProps {
+  product: any;
+  formik?: FormikProps<ProductDetailsFormValues>;
+}
 
-  const [isChecked, setIsChecked] = useState({
-    stockMonitoring: product.stockMonitoring || false,
-    priceMonitoring: product.priceMonitoring || false,
-    autoOrder: product.autoOrder || false,
-    autoRelist: false,
-  });
+export function ProductTab({ product, formik }: ProductTabProps) {
+  // Local state fallback when formik is not provided
+  const [localTitle, setLocalTitle] = useState(product.title);
+  const [localTags, setLocalTags] = useState<string[]>(product.tags || []);
 
   // Tags state
   const [availableTags, setAvailableTags] = useState<string[]>([]);
   const [tagsLoading, setTagsLoading] = useState(false);
   const [tagsPage, setTagsPage] = useState(1);
   const [hasMoreTags, setHasMoreTags] = useState(true);
+
+  // Use formik values if available, otherwise use local state
+  const title = formik ? formik.values.title : localTitle;
+  const tags = formik ? formik.values.tags : localTags;
+  const isControlled = Boolean(formik);
 
   // const loadTags = useCallback(
   //   async (page: number, search: string) => {
@@ -103,15 +96,14 @@ export function ProductTab({ product }: any) {
 
   const loadTags = useCallback(
     async (page: number, search: string) => {
-      // if (tagsLoading) return;
       setTagsLoading(true);
 
       try {
         const response = await getTags({ page, limit: 10, search });
-        console.log("response", response);
+        console.log("Tags response:", response);
         if (response.data) {
-          const newTags = response.data.list || response.data.list || [];
-          console.log("new tags", newTags);
+          const newTags = response.data.list || [];
+          console.log("Loaded tags:", newTags);
           if (page === 1) setAvailableTags(newTags);
           else setAvailableTags((prev) => [...prev, ...newTags]);
 
@@ -124,12 +116,12 @@ export function ProductTab({ product }: any) {
         setTagsLoading(false);
       }
     },
-    [tagsLoading],
+    [],
   );
 
   useEffect(() => {
-    loadTags(tagsPage, "");
-  }, []);
+    loadTags(1, "");
+  }, [loadTags]);
 
   const handleTagsSearch = async (search: string): Promise<string[]> => {
     const response = await getTags({ page: 1, limit: 10, search });
@@ -139,7 +131,10 @@ export function ProductTab({ product }: any) {
   };
 
   const handleLoadMoreTags = () => {
-    if (hasMoreTags && !tagsLoading) loadTags(tagsPage + 1, "");
+    console.log("Load more tags - hasMore:", hasMoreTags, "isLoading:", tagsLoading, "page:", tagsPage);
+    if (hasMoreTags && !tagsLoading) {
+      loadTags(tagsPage + 1, "");
+    }
   };
 
   const categoryOptions = [
@@ -194,23 +189,41 @@ export function ProductTab({ product }: any) {
             <span className="block text-sm font-medium text-grayish">
               <FormText
                 className="text-sm font-medium"
-                text={`Title (${title.length}/80)`}
+                text={`Title (${title?.length || 0}/80)`}
                 infoText="A selling channel, such as eBay, might restrict the number of characters in a title. Some keywords may prevent the listing from uploading."
               />
             </span>
             <input
               type="text"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
+              name="title"
+              value={title || ""}
+              onChange={(e) => {
+                if (formik) {
+                  formik.handleChange(e);
+                } else {
+                  setLocalTitle(e.target.value);
+                }
+              }}
+              onBlur={formik?.handleBlur}
               className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-[#F79A20]"
               maxLength={80}
               placeholder="Pro Wireless Gaming Mouse: 10 Customizable Controls..."
+              readOnly={!isControlled}
             />
+            {formik?.touched.title && formik?.errors.title && (
+              <span className="text-xs text-red-600">{formik.errors.title}</span>
+            )}
           </div>
           <div className="flex items-center gap-2 mt-0 lg:mt-7 w-full lg:w-auto justify-end lg:justify-start">
             <Button
               size="slim"
-              onClick={() => setTitle(product.title)}
+              onClick={() => {
+                if (formik) {
+                  formik.setFieldValue("title", product.title);
+                } else {
+                  setLocalTitle(product.title);
+                }
+              }}
               tone="success"
             >
               Original Title
@@ -222,18 +235,23 @@ export function ProductTab({ product }: any) {
 
       {/* Category & Shipping Methods */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <SelectBox
+        <CategorySelectBox
           label="Category"
-          value={category}
-          options={categoryOptions}
-          onChange={setCategory}
+          value={formik?.values.category || null}
+          onChange={(value) => formik && formik.setFieldValue("category", value)}
           showTooltip
+          tooltip="Select product category"
         />
         <SelectBox
           label="Shipping Methods"
-          value={shippingMethod}
+          value={formik?.values.shippingMethod?.value || product.shippingMethod || "Softcare Express"}
           options={shippingOptions}
-          onChange={setShippingMethod}
+          onChange={(value) => {
+            if (formik) {
+              const option = shippingOptions.find(opt => opt.value === value);
+              formik.setFieldValue("shippingMethod", option || null);
+            }
+          }}
           showTooltip
         />
       </div>
@@ -242,8 +260,14 @@ export function ProductTab({ product }: any) {
       <TagsSelectBox
         label="Tags"
         placeholder="Search tags..."
-        selectedTags={tags}
-        onTagsChange={setTags}
+        selectedTags={(tags || []).filter((tag): tag is string => Boolean(tag))}
+        onTagsChange={(newTags) => {
+          if (formik) {
+            formik.setFieldValue("tags", newTags);
+          } else {
+            setLocalTags(newTags);
+          }
+        }}
         tooltip="Define the tags of this product"
         availableTags={availableTags}
         isLoading={tagsLoading}
@@ -255,29 +279,39 @@ export function ProductTab({ product }: any) {
       <div className="flex items-center gap-2 pt-1">
         <GlobalSwitch
           id="dynamic-policies"
-          checked={useDynamicPolicies}
+          checked={formik?.values.useDynamicPolicies || false}
           label="Use Dynamic Policies (Shipping, Payment, Returns)."
-          onChange={() => setUseDynamicPolicies(!useDynamicPolicies)}
+          onChange={() => formik && formik.setFieldValue("useDynamicPolicies", !formik.values.useDynamicPolicies)}
           labelDirection="right"
         />
       </div>
 
       {/* Payment & Shipping Policy */}
-      {!useDynamicPolicies && (
+      {!(formik?.values.useDynamicPolicies) && (
         <>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <SelectBox
               label="Payment Policy"
-              value={paymentPolicy}
+              value={formik?.values.paymentPolicy?.value || "eBay payments"}
               options={paymentPolicyOptions}
-              onChange={setPaymentPolicy}
+              onChange={(value) => {
+                if (formik) {
+                  const option = paymentPolicyOptions.find(opt => opt.value === value);
+                  formik.setFieldValue("paymentPolicy", option || null);
+                }
+              }}
               showTooltip
             />
             <SelectBox
               label="Shipping Policy"
-              value={shippingPolicy}
+              value={formik?.values.shippingPolicy?.value || "3-5 giorni"}
               options={shippingPolicyOptions}
-              onChange={setShippingPolicy}
+              onChange={(value) => {
+                if (formik) {
+                  const option = shippingPolicyOptions.find(opt => opt.value === value);
+                  formik.setFieldValue("shippingPolicy", option || null);
+                }
+              }}
               showTooltip
             />
           </div>
@@ -286,16 +320,26 @@ export function ProductTab({ product }: any) {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <SelectBox
               label="Return Policy"
-              value={returnPolicy}
+              value={formik?.values.returnPolicy?.value || "Return"}
               options={returnPolicyOptions}
-              onChange={setReturnPolicy}
+              onChange={(value) => {
+                if (formik) {
+                  const option = returnPolicyOptions.find(opt => opt.value === value);
+                  formik.setFieldValue("returnPolicy", option || null);
+                }
+              }}
               showTooltip
             />
             <SelectBox
               label="Pricing Strategy"
-              value={pricingStrategy}
+              value={formik?.values.pricingStrategy?.value || "Default Pricing Strategy"}
               options={pricingStrategyOptions}
-              onChange={setPricingStrategy}
+              onChange={(value) => {
+                if (formik) {
+                  const option = pricingStrategyOptions.find(opt => opt.value === value);
+                  formik.setFieldValue("pricingStrategy", option || null);
+                }
+              }}
               showTooltip
             />
           </div>
@@ -306,9 +350,14 @@ export function ProductTab({ product }: any) {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <SelectBox
           label="Country Location"
-          value={countryLocation}
+          value={formik?.values.countryLocation?.value || "World Wide"}
           options={countryOptions}
-          onChange={setCountryLocation}
+          onChange={(value) => {
+            if (formik) {
+              const option = countryOptions.find(opt => opt.value === value);
+              formik.setFieldValue("countryLocation", option || null);
+            }
+          }}
           showTooltip
         />
         <div className="flex flex-col gap-2">
@@ -321,10 +370,13 @@ export function ProductTab({ product }: any) {
           </span>
           <input
             type="text"
-            value={defaultCity}
-            onChange={(e) => setDefaultCity(e.target.value)}
+            name="defaultCity"
+            value={formik?.values.defaultCity || ""}
+            onChange={formik?.handleChange}
+            onBlur={formik?.handleBlur}
             placeholder="Enter city name"
             className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-[#F79A20]"
+            readOnly={!isControlled}
           />
         </div>
       </div>
@@ -335,10 +387,13 @@ export function ProductTab({ product }: any) {
           <span className="block text-sm font-medium text-grayish">Brand</span>
           <input
             type="text"
-            value={brand}
-            onChange={(e) => setBrand(e.target.value)}
+            name="brand"
+            value={formik?.values.brand || product.brand || ""}
+            onChange={formik?.handleChange}
+            onBlur={formik?.handleBlur}
             placeholder="Enter your brand"
             className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-[#F79A20]"
+            readOnly={!isControlled}
           />
         </div>
       </div>
@@ -353,13 +408,10 @@ export function ProductTab({ product }: any) {
           <InlineStack gap="200" blockAlign="center">
             <GlobalSwitch
               id="stock-monitoring"
-              checked={isChecked.stockMonitoring}
+              checked={formik?.values.stockMonitoring || product.stockMonitoring || false}
               label="Stock Monitoring"
               onChange={() =>
-                setIsChecked({
-                  ...isChecked,
-                  stockMonitoring: !isChecked.stockMonitoring,
-                })
+                formik && formik.setFieldValue("stockMonitoring", !formik.values.stockMonitoring)
               }
               labelDirection="right"
             />
@@ -372,13 +424,10 @@ export function ProductTab({ product }: any) {
           <InlineStack gap="200" blockAlign="center">
             <GlobalSwitch
               id="price-monitoring"
-              checked={isChecked.priceMonitoring}
+              checked={formik?.values.priceMonitoring || product.priceMonitoring || false}
               label="Price Monitoring"
               onChange={() =>
-                setIsChecked({
-                  ...isChecked,
-                  priceMonitoring: !isChecked.priceMonitoring,
-                })
+                formik && formik.setFieldValue("priceMonitoring", !formik.values.priceMonitoring)
               }
               labelDirection="right"
             />
@@ -391,13 +440,10 @@ export function ProductTab({ product }: any) {
           <InlineStack gap="200" blockAlign="center">
             <GlobalSwitch
               id="auto-order"
-              checked={isChecked.autoOrder}
+              checked={formik?.values.autoOrder || product.autoOrder || false}
               label="Auto Order"
               onChange={() =>
-                setIsChecked({
-                  ...isChecked,
-                  autoOrder: !isChecked.autoOrder,
-                })
+                formik && formik.setFieldValue("autoOrder", !formik.values.autoOrder)
               }
               labelDirection="right"
             />
@@ -410,13 +456,10 @@ export function ProductTab({ product }: any) {
           <InlineStack gap="200" blockAlign="center">
             <GlobalSwitch
               id="auto-relist"
-              checked={isChecked.autoRelist}
+              checked={formik?.values.autoRelist || false}
               label="Auto Relist"
               onChange={() =>
-                setIsChecked({
-                  ...isChecked,
-                  autoRelist: !isChecked.autoRelist,
-                })
+                formik && formik.setFieldValue("autoRelist", !formik.values.autoRelist)
               }
               labelDirection="right"
             />

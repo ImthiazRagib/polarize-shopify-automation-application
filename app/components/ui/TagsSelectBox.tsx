@@ -290,10 +290,13 @@ export function TagsSelectBox({
     };
   }, []);
 
-  // Local + paginated options
+  // Convert available tags to options format
   const options: Option[] = useMemo(
     () => [
-      ...availableTags.map((t: any) => ({ label: t?.tag, value: t?.tag })),
+      ...availableTags.map((t: any) => ({
+        label: typeof t === 'string' ? t : t?.tag,
+        value: typeof t === 'string' ? t : t?.tag
+      })),
       ...(isLoading
         ? [{ label: "Loading more tags...", value: "", isDisabled: true }]
         : []),
@@ -301,29 +304,37 @@ export function TagsSelectBox({
     [availableTags, isLoading],
   );
 
-  console.log("tags and list", availableTags);
-
   /**
-   * ✅ Only trigger API search when user types something
-   * (avoid calling API when input is empty or dropdown opens)
+   * Load tags with search - debounced
    */
-  const loadSearchTagOptions = async (
-    inputValue: string,
+  const loadSearchTagOptions = (
+    searchValue: string,
     callback: (options: Option[]) => void,
   ) => {
-    if (!onSearch) return callback(options);
-
-    if (!inputValue.trim()) {
-      // show existing available tags only
-      return callback(options);
+    // If no search function provided, use local filtering
+    if (!onSearch) {
+      const filtered = options.filter((opt) =>
+        opt.label?.toLowerCase().includes(searchValue.toLowerCase())
+      );
+      callback(filtered);
+      return;
     }
 
-    // debounce user typing
-    if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
+    // If empty, show current options
+    if (!searchValue.trim()) {
+      callback(options);
+      return;
+    }
 
+    // Clear previous timer
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+    }
+
+    // Debounce API call
     debounceTimerRef.current = setTimeout(async () => {
       try {
-        const tags = await onSearch(inputValue);
+        const tags = await onSearch(searchValue);
         callback(tags.map((t) => ({ label: t, value: t })));
       } catch (err) {
         console.error("Error searching tags:", err);
@@ -332,9 +343,14 @@ export function TagsSelectBox({
     }, 600);
   };
 
-  // Handle scroll bottom pagination
+  // Handle scroll to bottom for pagination
   const handleScrollBottom = () => {
-    if (!isLoading && onLoadMore && !inputValue.trim()) onLoadMore();
+    // Only load more if not searching and not already loading
+    console.log("Tags scroll bottom - isLoading:", isLoading, "inputValue:", inputValue);
+    if (!isLoading && onLoadMore && !inputValue.trim()) {
+      console.log("Calling onLoadMore");
+      onLoadMore();
+    }
   };
 
   const customStyles = {
@@ -344,14 +360,38 @@ export function TagsSelectBox({
       fontSize: "0.8rem",
       width,
       border: state.isFocused ? "1px solid #F79A20" : "1px solid #D1D5DB",
+      outline: state.isFocused ? "1px solid #F79A20" : "none",
       "&:hover": { border: "1px solid #F79A20" },
       boxShadow: "none",
+      cursor: "text",
+    }),
+    placeholder: (provided: any) => ({
+      ...provided,
+      fontSize: "0.8rem",
     }),
     menu: (provided: any) => ({
       ...provided,
       width,
       fontSize: "0.8rem",
       zIndex: 9999,
+    }),
+    menuPortal: (provided: any) => ({
+      ...provided,
+      zIndex: 10000,
+    }),
+    option: (provided: any, state: any) => ({
+      ...provided,
+      cursor: state.data.isDisabled ? "default" : "pointer",
+      backgroundColor: state.data.isDisabled
+        ? "#F3F4F6"
+        : state.isSelected
+          ? "#F59E0BCC"
+          : state.isFocused
+            ? "#FEF3C7"
+            : provided.backgroundColor,
+      color: state.isSelected ? "white" : "inherit",
+      fontSize: "0.8rem",
+      opacity: state.data.isDisabled ? 0.7 : 1,
     }),
     multiValue: (p: any) => ({
       ...p,
@@ -375,7 +415,7 @@ export function TagsSelectBox({
       {label && (
         <label className="block text-sm font-medium text-grayish">
           {tooltip ? (
-            <FormText text={label} infoText={tooltip} className="text-sm" />
+            <FormText text={label} infoText={tooltip} className="text-sm font-medium" />
           ) : (
             label
           )}
@@ -385,26 +425,25 @@ export function TagsSelectBox({
       <AsyncCreatableSelect
         isMulti
         cacheOptions={false}
-        options={options}
-        /** 🟢 Important: Disable default options to stop initial API calls */
         defaultOptions={options}
-        // loadOptions={loadSearchTagOptions}
-        // styles={customStyles}
-        // menuPortalTarget={document.body}
-        // menuPosition="fixed"
-        // placeholder={placeholder}
-        // value={selectedTags.map((tag) => ({ label: tag, value: tag }))}
+        loadOptions={loadSearchTagOptions}
+        styles={customStyles}
+        menuPortalTarget={document.body}
+        menuPosition="fixed"
+        placeholder={placeholder}
+        value={selectedTags.map((tag) => ({ label: tag, value: tag }))}
         inputValue={inputValue}
         onInputChange={setInputValue}
         onChange={(values: any) =>
-          onTagsChange(values ? values.map((v: any) => v.label) : [])
+          onTagsChange(values ? values.map((v: any) => v.value) : [])
         }
-        // onCreateOption={(newTag: string) => {
-        //   if (!selectedTags.includes(newTag)) {
-        //     onTagsChange([...selectedTags, newTag]);
-        //   }
-        // }}
-        // onMenuScrollToBottom={handleScrollBottom}
+        onCreateOption={(newTag: string) => {
+          if (!selectedTags.includes(newTag)) {
+            onTagsChange([...selectedTags, newTag]);
+          }
+          setInputValue("");
+        }}
+        onMenuScrollToBottom={handleScrollBottom}
       />
     </div>
   );
