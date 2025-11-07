@@ -31,7 +31,13 @@ type Pages = {
   "/app": {
     params: {};
   };
+  "/app/marketplace": {
+    params: {};
+  };
   "/app/additional": {
+    params: {};
+  };
+  "/app/products": {
     params: {};
   };
   "/app/drafts": {
@@ -45,7 +51,7 @@ type Pages = {
 type RouteFiles = {
   "root.tsx": {
     id: "root";
-    page: "/" | "/webhooks/app/scopes_update" | "/webhooks/app/uninstalled" | "/auth/login" | "/auth/*" | "/app" | "/app/additional" | "/app/drafts" | "/app/shop";
+    page: "/" | "/webhooks/app/scopes_update" | "/webhooks/app/uninstalled" | "/auth/login" | "/auth/*" | "/app" | "/app/marketplace" | "/app/additional" | "/app/products" | "/app/drafts" | "/app/shop";
   };
   "routes/webhooks.app.scopes_update.tsx": {
     id: "routes/webhooks.app.scopes_update";
@@ -69,11 +75,19 @@ type RouteFiles = {
   };
   "routes/app.tsx": {
     id: "routes/app";
-    page: "/app" | "/app/additional" | "/app/drafts" | "/app/shop";
+    page: "/app" | "/app/marketplace" | "/app/additional" | "/app/products" | "/app/drafts" | "/app/shop";
+  };
+  "routes/app.marketplace.tsx": {
+    id: "routes/app.marketplace";
+    page: "/app/marketplace";
   };
   "routes/app.additional.tsx": {
     id: "routes/app.additional";
     page: "/app/additional";
+  };
+  "routes/app.products.tsx": {
+    id: "routes/app.products";
+    page: "/app/products";
   };
   "routes/app._index.tsx": {
     id: "routes/app._index";
@@ -97,7 +111,9 @@ type RouteModules = {
   "routes/_index": typeof import("./app/routes/_index/route.tsx");
   "routes/auth.$": typeof import("./app/routes/auth.$.tsx");
   "routes/app": typeof import("./app/routes/app.tsx");
+  "routes/app.marketplace": typeof import("./app/routes/app.marketplace.tsx");
   "routes/app.additional": typeof import("./app/routes/app.additional.tsx");
+  "routes/app.products": typeof import("./app/routes/app.products.tsx");
   "routes/app._index": typeof import("./app/routes/app._index.tsx");
   "routes/app.drafts": typeof import("./app/routes/app.drafts.tsx");
   "routes/app.shop": typeof import("./app/routes/app.shop.tsx");

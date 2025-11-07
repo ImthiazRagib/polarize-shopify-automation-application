@@ -1,15 +1,29 @@
-// app/routes/app._index.tsx
-import { useFetcher, useLoaderData } from "react-router";
-import { useEffect } from "react"; import { authenticate } from "app/shopify.server";
-import type { LoaderFunctionArgs, ActionFunctionArgs } from "react-router";
+import { useLoaderData, useRouteError } from "react-router";
+import { authenticate } from "app/shopify.server";
+import type { HeadersFunction, LoaderFunctionArgs } from "react-router";
+import { boundary } from "@shopify/shopify-app-react-router/server";
 import { storeShopInfo } from "./api/shop-info";
 import axios from "axios";
+
+interface Product {
+  id: string;
+  title: string;
+  handle: string;
+  status: string;
+  image?: {
+    src: string;
+    altText?: string;
+  };
+  variants?: Array<{
+    price: string;
+  }>;
+}
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const auth = await authenticate.admin(request);
   const { admin, session, sessionToken } = auth;
 
-  // ✅ GraphQL: get shop details
+  // Fetch shop details via GraphQL
   const response = await admin.graphql(`#graphql
     {
       shop {
@@ -29,51 +43,47 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   `);
 
   const orders = await admin.graphql(`#graphql
-  {
-    orders(first: 5) {
-      edges {
-        node {
-          id
-          name
-          createdAt
+    {
+      orders(first: 5) {
+        edges {
+          node {
+            id
+            name
+            createdAt
+          }
         }
       }
     }
-  }
-`);
+  `);
 
   const responseJson = await response.json();
   const ordersJson = await orders.json();
 
-  //* STORE SHOP INFO TO QUICKDROPX DB.
+  // Store shop info to external backend
   await storeShopInfo(responseJson.data.shop, { ...session, sessionToken });
+
+  // Fetch products from external API
+  let products: Product[] = [];
+  try {
+    const res = await axios.get<Product[]>(
+      `${process.env.ENDPOINT_URL}/v1/shopify/products`
+    );
+    products = res.data;
+  } catch (error) {
+    console.error("Failed to fetch products:", error);
+    // Continue without products rather than failing the entire page
+  }
 
   return {
     scopes: session.scope,
     shop: responseJson.data.shop,
     orders: ordersJson.data.orders,
-    auth
+    products,
   };
 };
 
-export const action = async ({ request }: ActionFunctionArgs) => {
-
-  const res = await axios.get(`${process.env.ENDPOINT_URL}/v1/shopify/products`);
-  return res.data;
-}
-
-
 export default function Shop() {
-  const { shop, scopes, orders, auth } = useLoaderData<typeof loader>();
-
-  const fetcher = useFetcher<typeof action>();
-  console.log("🚀 ~ Shop ~ fetcher:", auth)
-
-  useEffect(() => {
-    fetcher.submit({}, { method: "post" });
-  }, []);
-
-  const products = fetcher?.data ?? [];
+  const { shop, products } = useLoaderData<typeof loader>();
 
   return (
     <s-page heading="Shop">
@@ -92,10 +102,10 @@ export default function Shop() {
       {/* Products */}
       <s-section heading="Products">
         {!products.length ? (
-          <s-text >Loading products...</s-text>
+          <s-text>No products found</s-text>
         ) : (
           <s-stack direction="vertical" gap="loose">
-            {products.map((product: any) => (
+            {products.map((product) => (
               <s-card
                 key={product.id}
                 className="bg-white rounded-lg p-4 shadow-sm border border-gray-200"
@@ -149,3 +159,11 @@ export default function Shop() {
     </s-page>
   );
 }
+
+export function ErrorBoundary() {
+  return boundary.error(useRouteError());
+}
+
+export const headers: HeadersFunction = (headersArgs) => {
+  return boundary.headers(headersArgs);
+};
